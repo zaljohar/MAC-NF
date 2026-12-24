@@ -30,3 +30,4 @@ theorem PAProof.main :
 `Provable` means that there is a finite formal proof from the axioms of PA.
 The two sentences are written out in `PAProof/Theories.lean`.
 The workflow `.github/workflows/lean.yml` checks all of this on GitHub.
+The five locks and the semantic checks D1-D7 for this theorem are in `verification-pa` (workflow `verify-pa.yml`).

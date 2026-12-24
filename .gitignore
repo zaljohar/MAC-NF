@@ -3,3 +3,5 @@
 *.ilean
 *.trace
 .lake/
+verification-output/
+verification-output-pa/

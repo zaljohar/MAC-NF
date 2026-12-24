@@ -1,0 +1,63 @@
+name: PA theorem - five locks and D1-D7
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pa-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Five locks and D1-D7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out proof
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          sdk="$RUNNER_TEMP/lean-sdk"
+          mkdir -p "$sdk"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            -o "$sdk/lean.tar.zst"
+          tar --zstd -xf "$sdk/lean.tar.zst" -C "$sdk"
+          rm "$sdk/lean.tar.zst"
+          echo "$sdk/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Get pinned Mathlib dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p verification-output-pa
+          lean --version | tee verification-output-pa/lean-version.log
+          lake --version | tee verification-output-pa/lake-version.log
+          lean --version | grep -F 'version 4.36.0,'
+          sha256sum -c verification-pa/proof-sources.sha256 | tee verification-output-pa/source-before.log
+          lake exe cache get 2>&1 | tee verification-output-pa/cache.log
+
+      - name: Build, check signatures, semantics, and axioms
+        shell: bash
+        run: bash verification-pa/verify.sh
+
+      - name: Preserve logs and proof exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pa-verification-${{ github.sha }}
+          path: verification-output-pa/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
