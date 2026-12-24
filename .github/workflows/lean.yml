@@ -1,0 +1,98 @@
+name: Check the Lean proofs
+
+# Runs on every push to any branch, on pull requests, and by hand.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the sources
+        uses: actions/checkout@v7
+
+      - name: Install Lean (version taken from lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          rm elan-init.sh
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Download compiled Mathlib
+        run: lake exe cache get
+
+      - name: Check that no proof is left out
+        run: |
+          if grep -rnwE "sorry|native_decide" --include=*.lean --exclude-dir=.lake . ; then
+            echo "::error::A proof is missing or uses native_decide."
+            exit 1
+          fi
+
+      - name: Check that the original Mac and NF proof files are unchanged
+        run: |
+          if [ -f verification/proof-sources.sha256 ]; then
+            grep '\.lean$' verification/proof-sources.sha256 | sha256sum -c --quiet
+          fi
+
+      - name: Build everything except the PA part
+        run: |
+          lake build
+          lake build Sentences
+
+      - name: Build the PA part
+        run: lake build PAProof
+
+      - name: Check the final theorems and the principles they use
+        run: |
+          cat > "$RUNNER_TEMP/Audit.lean" <<'EOF'
+          import PAProof
+          import MacAndNF
+          open FirstOrder Language
+
+          example :
+              ((ℕ ⊨ PAProof.conMac) ↔ Ground.Consistent ExactMac.Mac) ∧
+              ((ℕ ⊨ PAProof.conNF) ↔ Ground.Consistent StrictHomogeneity.WeakBoffa.NFTheory) ∧
+              PAProof.Provable (PAProof.conMac.iff PAProof.conNF) := PAProof.main
+
+          /-- info: 'PAProof.main' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+          #guard_msgs in #print axioms PAProof.main
+          /-- info: 'MacAndNF.equiconsistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+          #guard_msgs in #print axioms MacAndNF.equiconsistent
+          EOF
+          lake env lean "$RUNNER_TEMP/Audit.lean"
+          echo "PA proves Con(Mac) <-> Con(NF): checked." >> "$GITHUB_STEP_SUMMARY"
+
+      # The top file PAProof.lean is not in this list: leanchecker crashes on it.
+      # Its theorem is checked by the build and by the step above.
+      - name: Check the PA files again with leanchecker
+        run: |
+          for f in PAProof/*.lean; do
+            m="PAProof.$(basename "$f" .lean)"
+            echo "$m"
+            lake env leanchecker "$m"
+          done
+
+      - name: Check the final theorem with a second checker (nanoda)
+        run: |
+          lake env leanexport PAProof -- PAProof.main > "$RUNNER_TEMP/main.export"
+          cat > "$RUNNER_TEMP/nanoda.json" <<EOF
+          {"export_file_path": "$RUNNER_TEMP/main.export",
+           "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"],
+           "unpermitted_axiom_hard_error": true,
+           "nat_extension": true, "string_extension": true, "num_threads": 2,
+           "pp_declars": ["PAProof.main"], "pp_to_stdout": true}
+          EOF
+          lake env nanoda_bin "$RUNNER_TEMP/nanoda.json"

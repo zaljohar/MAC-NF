@@ -1,0 +1,156 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,lmodern,microtype,enumitem,booktabs,array,longtable}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[hidelinks,pdftitle={Lemma 11: PA proves that the six axioms give NF}]{hyperref}
+\newcommand{\NF}{\mathsf{NF}}\newcommand{\PA}{\mathsf{PA}}\newcommand{\B}{\mathsf{NF}_{\mathrm{fin}}}
+\newcommand{\s}{\iota}\newcommand{\pr}[2]{\langle #1,#2\rangle}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\title{Lemma 11 in full:\\ \(\PA\) proves that the six axioms give \(\NF\)}
+\author{Draft for the paper of Zuhair Al-Johar}\date{}
+\begin{document}\maketitle
+
+\noindent
+Recall that \(\B\) is the theory with these six axioms:
+\begin{enumerate}[label=(\arabic*)]
+\item Extensionality;
+\item for \(a,b\) there is \(\{x:\neg(x\in a\wedge x\in b)\}\);
+\item for \(a\) there is \(\{a\}\);
+\item for \(a\) there is \(\bigcup a\);
+\item for \(a,b\) there is \(\{\{x,z\}:\exists y\,(\{x,y\}\in a\wedge\{y,z\}\in b)\}\);
+\item there is \(\{\{x,y\}:x\cap y\ne\varnothing\}\).
+\end{enumerate}
+
+\medskip\noindent\textbf{Lemma 11.} \emph{\(\PA\) proves that every axiom of \(\NF\) is provable in \(\B\).}
+
+\medskip\noindent
+The proof has two parts. First we list fourteen theorems of \(\B\). Then, from these fourteen sentences alone, we prove each
+Comprehension axiom by recursion on its formula. The recursion is easy because the hard work has been put into the list.
+
+\section{The notation}
+\(\pr xy=\{\{x\},\{x,y\}\}\) is the usual ordered pair. For sets \(a,c,y\) we write
+\begin{align*}
+a(c)=y\quad&\text{for}\quad \forall y'\,(\pr c{y'}\in a\leftrightarrow y'=y),\\
+b=a[c:=y]\quad&\text{for}\quad \forall p\,\bigl(p\in b\leftrightarrow (p\in a\wedge\neg\exists z\,p=\pr cz)\vee p=\pr cy\bigr).
+\end{align*}
+So \(a(c)=y\) says that \(y\) is the only object paired with \(c\) in \(a\). The set \(a[c:=y]\) is \(a\) with the value at \(c\)
+changed to \(y\). We think of \(a\) as a memory, of \(c\) as an address, and of \(y\) as the value stored there.
+
+\section{The fourteen sentences}
+Apart from Extensionality, each says that a certain set exists, for all values of the letters on the left. The last column gives types
+that stratify the formula. It lists the type of the members of the new set first.
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{.12\textwidth}>{\raggedright\arraybackslash}p{.48\textwidth}>{\raggedright\arraybackslash}p{.24\textwidth}@{}}
+\toprule & Given & Statement & Types\\\midrule\endhead
+1 & & Extensionality & \\
+2 & & \(\varnothing\) exists & any\\
+3 & \(x,y\) & \(\{x,y\}\) exists & all \(0\)\\
+4 & \(x,y\) & \(\pr xy\) exists & members \(1\); \(x,y:0\)\\
+5 & \(a,c,y\) & \(a[c:=y]\) exists & members \(2\); \(a:3\); \(c,y:0\)\\
+6 & \(s,t\) & \(\{a:a\in s\to a\in t\}\) exists & members \(0\); \(s,t:1\)\\
+7 & \(c,d\) & \(\{a:\exists y\,(a(c)=y\wedge a(d)=y)\}\) exists & members \(3\); \(c,d:0\)\\
+8 & & \(\{\pr{\{x\}}y:x\in y\}\) exists & members \(3\); \(x:0\); \(y:1\)\\
+9 & \(e\) & \(\{\pr{\{u\}}{\{v\}}:\pr uv\in e\}\) exists & members \(3\); \(e:3\); \(u,v:0\)\\
+10 & \(e,c,d\) & \(\{a:\exists u,v\,(a(c)=u\wedge a(d)=v\wedge\pr uv\in e)\}\) exists & members \(3\); \(e:3\); \(c,d,u,v:0\)\\
+11 & \(k\) & \(\{\{u\}:u\in k\}\) exists & members \(1\); \(k:1\)\\
+12 & \(k,s,c\) & \(\{a:\forall y\in k\;a[c:=y]\in s\}\) exists & members \(3\); \(k:1\); \(s:4\); \(c:0\)\\
+13 & \(a,c,s\) & \(\{y:a[c:=y]\in s\}\) exists & members \(0\); \(a:3\); \(c:0\); \(s:4\)\\
+14 & \(s\) & \(\{x:\{x\}\in s\}\) exists & members \(0\); \(s:2\)\\
+\bottomrule
+\end{longtable}}
+
+\lead{Step 1. \(\B\) proves each of the fourteen sentences, and \(\PA\) knows this}
+Lean has checked that all fourteen are true in every structure in which the six axioms are true (\texttt{ShortList.finList}). By the completeness theorem \(\B\) proves each of them.
+This is also the finite axiomatization theorem of Hailperin, applied to thirteen particular stratified formulas. These are fourteen fixed proofs. Each is a finite object, and \(\PA\) can check
+any given finite proof. So \(\PA\) proves that the fourteen sentences are theorems of \(\B\). \emph{This argument would not be enough for all of \(\NF\)}, which has infinitely many
+axioms. That is why the recursion below is needed.
+
+\section{Simple consequences}
+We now work in the theory with the fourteen sentences. The sets \(\{x\}\), \(\{x,y\}\), \(\pr xy\) and \(a[c:=y]\) exist and are unique. By Extensionality and logic:
+\begin{enumerate}[label=(\alph*)]
+\item \(\{x\}\ne\varnothing\), and \(\{x\}=\{y\}\) implies \(x=y\). Also \(\pr xy=\pr{x'}{y'}\) implies \(x=x'\) and \(y=y'\).
+\item If \(a(c)=y\) and \(a(c)=z\), then \(y=z\).
+\item If \(b=a[c:=y]\), then \(b(c)=y\).
+\item If \(b=a[c:=y]\), \(d\ne c\) and \(a(d)=z\), then \(b(d)=z\).
+\end{enumerate}
+For (c), a pair \(\pr c{y'}\) can be in \(b\) only as \(\pr cy\). For (d), \(\pr d{y'}\) is not of the form \(\pr cz\), so it is in \(b\) exactly when it is in \(a\).
+
+\lead{Addresses}
+Let \(c_0=\varnothing\) and \(c_{i+1}=\{c_i\}\). For numbers \(i\ne j\) the theory proves \(c_i\ne c_j\). To see this, remove singletons from both sides with (a) until one side is
+\(\varnothing\).
+
+\lead{Iterated singletons}
+Let \(\s^0x=x\) and \(\s^{k+1}x=\{\s^kx\}\). By (a), used \(k\) times, \(\s^kx=\s^ky\) implies \(x=y\).
+
+\medskip\noindent
+Here \(i\) and \(k\) are numbers of \(\PA\), not objects of the theory. ``\(z=c_i\)'' and ``\(z=\s^kx\)'' are abbreviations of formulas that are written down by
+recursion on \(i\) and \(k\).
+
+\lead{Two families of sets}
+For every \(k\) the theory proves that there are sets \(E_k\) and \(K_k\) with
+\[\pr{\s^{k+1}x}{\s^ky}\in E_k\leftrightarrow x\in y\quad\text{for all }x,y,\qquad\qquad z\in K_k\leftrightarrow\exists x\,z=\s^kx\quad\text{for all }z.\]
+\(E_0\) is given by sentence 8, and \(E_{k+1}\) comes from \(E_k\) by sentence 9. \(K_0\) is the universe, given by sentence 6 with \(s=t\), and
+\(K_{k+1}\) comes from \(K_k\) by sentence 11. The stated properties follow with (a).
+
+\section{The recursion on the formula}
+Take a stratified formula. We write it with \(=\), \(\in\), \(\bot\), \(\to\), \(\forall\) and name its variables by depth. Inside a subformula whose
+available variables are \(x_0,\dots,x_{l-1}\), a quantifier binds \(x_l\). Renaming bound variables does not disturb stratification. Fix types for all variables, also the bound ones, as natural numbers,
+and a number \(N\) at least as large as all these types. If \(x_i\) has type \(\tau_i\), put \(k_i=N-\tau_i\). Then \(\s^{k_i}x_i\) has type \(N\) for every \(i\).
+All values are raised to one common type in this way, and so they can be stored in one memory.
+
+For a subformula \(\varphi\) with available variables \(x_0,\dots,x_{l-1}\), let \(\sigma_\varphi\) be the sentence
+\[\exists s\;\forall a\;\forall x_0\cdots\forall x_{l-1}\;\Bigl[\,\bigwedge_{i<l}a(c_i)=\s^{k_i}x_i\;\longrightarrow\;(a\in s\leftrightarrow\varphi)\Bigr].\]
+It says that some set \(s\) recognizes the memories whose stored values satisfy \(\varphi\).
+
+\medskip\noindent\textbf{Claim.} \emph{For every subformula \(\varphi\), the fourteen sentences prove \(\sigma_\varphi\).}
+
+\medskip\noindent
+In each case below assume \(a(c_i)=\s^{k_i}x_i\) for all \(i<l\).
+
+\lead{\(\varphi\) is \(\bot\)} Take \(s=\varnothing\).
+
+\lead{\(\varphi\) is \(x_i=x_j\)} Then \(\tau_i=\tau_j\), so \(k_i=k_j=k\). Let \(s\) be the set of sentence 7 for \(c_i,c_j\). By (b), \(a\in s\) if and only if
+\(\s^kx_i=\s^kx_j\), that is, \(x_i=x_j\).
+
+\lead{\(\varphi\) is \(x_i\in x_j\)} Then \(\tau_j=\tau_i+1\). With \(k=k_j\) we have \(k_i=k+1\). Let \(s\) be the set of sentence 10 for \(E_k,c_i,c_j\). By (b), \(a\in s\) if and
+only if \(\pr{\s^{k+1}x_i}{\s^kx_j}\in E_k\), that is, \(x_i\in x_j\).
+
+\lead{\(\varphi\) is \(\psi\to\chi\)} Take sets \(s_1,s_2\) for \(\psi\) and \(\chi\). The set \(\{a:a\in s_1\to a\in s_2\}\) of sentence 6 is as required.
+
+\lead{\(\varphi\) is \(\forall x_l\,\psi\)} Let \(s_1\) be a set for \(\psi\), whose available variables are \(x_0,\dots,x_l\). Put \(k=N-\tau_l\) and let
+\[s=\{a:\forall y\in K_k\;\,a[c_l:=y]\in s_1\},\]
+which exists by sentence 12. The members of \(K_k\) are the sets \(\s^kx_l\) for arbitrary \(x_l\). Let \(b=a[c_l:=\s^kx_l]\). By (c), \(b(c_l)=\s^kx_l\). By (d), and because
+\(c_i\ne c_l\) for \(i<l\), still \(b(c_i)=\s^{k_i}x_i\). So the hypothesis of \(\sigma_\psi\) holds for \(b\), and \(b\in s_1\) if and only if \(\psi\). Hence \(a\in s\) if and only if
+\(\forall x_l\,\psi\).
+
+\medskip\noindent
+This proves the claim.
+
+\section{The Comprehension axiom}
+Let \(\varphi\) be stratified with variables \(x_0,\dots,x_l\). Let \(x_0,\dots,x_{l-1}\) be given as parameters. We want the set \(\{x_l:\varphi\}\).
+
+Start with \(\varnothing\) and change it \(l\) times by sentence 5, storing \(\s^{k_i}x_i\) at the address \(c_i\). By (c) and (d) the result \(a\) satisfies \(a(c_i)=\s^{k_i}x_i\) for all
+\(i<l\). Take \(s\) from \(\sigma_\varphi\) and let \(Y=\{y:a[c_l:=y]\in s\}\), by sentence 13. With \(k=N-\tau_l\), the set \(X=\{x:\s^kx\in Y\}\) exists. It is obtained from \(Y\) by sentence 14, used
+\(k\) times. As in the last case above, the memory \(b=a[c_l:=\s^kx_l]\) satisfies the hypothesis of \(\sigma_\varphi\). Therefore
+\[x_l\in X\;\leftrightarrow\;\s^kx_l\in Y\;\leftrightarrow\;b\in s\;\leftrightarrow\;\varphi.\]
+
+\section{Why \(\PA\) proves the lemma}
+Consider the arithmetical statement: ``for every stratified \(\varphi\) with given types and given \(N\), there is a proof of \(\sigma_\varphi\) from the fourteen sentences.'' \(\PA\) proves it by induction on the number
+of symbols of \(\varphi\). Each case above says how to write a proof of \(\sigma_\varphi\) when proofs for the direct subformulas are given. It uses the fourteen sentences,
+(a)--(d), and proofs of \(c_i\ne c_j\) and of the properties of \(E_k\) and \(K_k\). The existence of the latter proofs is shown in \(\PA\) by induction on \(i\), \(j\) and \(k\). No truth definition and no
+model occurs in this argument. It speaks only about finite proofs.
+
+The previous section adds a fixed pattern of further steps, whose number depends only on \(l\) and \(k\). So \(\PA\) proves that every Comprehension axiom of \(\NF\) follows from the fourteen sentences. By Step 1 it follows
+in \(\B\). Extensionality is an axiom of \(\B\). This proves Lemma 11.\hfill\(\qed\)
+
+\section*{What Lean has checked}
+\begin{itemize}\sloppy
+\item In every structure satisfying the six axioms, the fourteen sentences are true (\texttt{ShortList.finList}).
+\item In every structure satisfying the fourteen sentences, \(\sigma_\varphi\) is true for every stratified \(\varphi\), by exactly the recursion given here, and all axioms of \(\NF\) are true
+(\texttt{decide} and \texttt{full} in \texttt{ShortList.FinList}).
+\end{itemize}
+Lean has checked the cases of the recursion as statements about structures. The step to formal proofs, described in the last numbered section, is written here and is not itself checked in Lean.
+\end{document}

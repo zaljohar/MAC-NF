@@ -26,7 +26,7 @@
 \begin{abstract}\noindent
 We prove \(\PA\vdash\Con(\Mac)\leftrightarrow\Con(\NF)\). For the direction from \(\Mac\) to \(\NF\) we build, from a model of \(\Mac\), a set \(Y\) and a one-to-one function from
 \(Y\) onto a family of subsets of \(Y\). For the other direction we join the sets \(N,\Pow(N),\Pow(\Pow(N)),\dots\) of a model of \(\NF\), where \(N\) is its set of numbers.
-The two implications themselves have been checked in Lean. Here we show that each step can be carried out in \(\PA\). That part is a written proof. Section~\ref{sec:lean} says exactly what Lean has checked.
+The theorem, with the words ``\(\PA\) proves'', has been checked in Lean. The proof written here follows the same ideas, but some steps are arranged differently. Section~\ref{sec:lean} says exactly what Lean has checked.
 \end{abstract}
 
 \section{The statement}\label{sec:statement}
@@ -517,16 +517,30 @@ Let \(\MacF\) be \(\Mac\) with the seven \(F\)-axioms. Every axiom of \(\Mac\) i
 Together with it, \(\PA\) proves that all three consistency statements are equivalent. Theorem~\ref{main} itself does not use \(\MacF\) or that note.
 
 \section{What Lean has checked}\label{sec:lean}
-\noindent\textbf{Checked in Lean.}
+\noindent\textbf{The theorem.} Lean has checked Theorem~\ref{main} itself (\lean{PAProof.main}). The checked statement has three parts.
+\begin{enumerate}[label=(\arabic*)]
+\item There is a finite formal proof of \(\Con(\Mac)\leftrightarrow\Con(\NF)\) from the axioms of \(\PA\). In Lean this is written as a finite refutation of \(\PA\) together with the negation of the sentence. The axioms of \(\PA\) are the usual ones for \(0\), successor, \(+\) and \(\cdot\), and induction for every formula.
+\item In the ordinary numbers, the sentence \(\Con(\Mac)\) is true exactly when the theory \(\Mac\) is consistent.
+\item In the ordinary numbers, the sentence \(\Con(\NF)\) is true exactly when the theory \(\NF\) is consistent.
+\end{enumerate}
+The two sentences are written out explicitly (file \lean{PAProof/Theories.lean}). Each says that no number codes a refutation, and each is built from a finite list of rules: the rules of logic, the rules for being a formula, for being stratified or bounded, and the axioms of the theory.
+That these lists describe refutations in the natural way is seen by reading them. Parts (2) and (3) confirm it for the ordinary numbers.
+
+\lead{How Lean proves it} Lean takes an arbitrary model of \(\PA\), whose numbers may be nonstandard, and proves inside it that \(\Con(\Mac)\) holds exactly when \(\Con(\NF)\) holds (\lean{PAProof.mac\_iff\_nf}). Only induction for formulas is used there. By the completeness theorem, which Lean also proves, there is then a formal proof from \(\PA\).
+So Lean shows that the formal proof exists. It does not print it.
+
+\lead{Differences from this paper} The constructions are the ones given here. The Lean proof does not go through \(\ACA\), and it does not use cut elimination. The facts \ref{cons}--\ref{cut} are therefore not assumptions of the Lean theorem. The text of this paper has not been compared with the Lean proof line by line.
+
+\lead{Separate parts} These were also checked separately.
 \begin{itemize}
-\item \(\Con(\Mac)\) if and only if \(\Con(\NF)\) (\lean{MacAndNF.equiconsistent}). In Lean, consistency means that there is no formal refutation. Lean's own principles are much stronger than \(\PA\).
+\item \(\Con(\Mac)\) if and only if \(\Con(\NF)\), as a theorem of Lean (\lean{MacAndNF.equiconsistent}).
 \item Theorem~\ref{key}, in every model of \(\Mac\) and for every inner \(n\) with the tower (\lean{ExactMac.lemma7}).
-\item The content of Theorem~\ref{nfkey}, in every model of \(\NF\): the universe is not finite (\lean{univ\_infinite}), the numbers, the order, the binary digits and the numbers \(d_m\) (files \lean{Infinity}, \lean{Binary} and \lean{Rank} in \lean{ExactMac/Typed}).
-\item There is a formal proof of the fourteen sentences of Section~\ref{sec:six} from the six axioms (\lean{Sentences.six\_prove\_list}). Every structure in which they are true satisfies all of \(\NF\), by the same recursion as here (\lean{ShortList.FinList.full}).
-\item The limit \(\Lm\) and all axioms of \(\Mac\) in it (\lean{NFToMac.levels\_to\_mac}). There the levels are described a little differently.
+\item The content of Theorem~\ref{nfkey}, in every model of \(\NF\) (files \lean{Infinity}, \lean{Binary} and \lean{Rank} in \lean{ExactMac/Typed}).
+\item A formal proof of the fourteen sentences of Section~\ref{sec:six} from the six axioms exists (\lean{Sentences.six\_prove\_list}).
+\item The limit \(\Lm\) and all axioms of \(\Mac\) in it (\lean{NFToMac.levels\_to\_mac}).
 \end{itemize}
-\textbf{Not checked in Lean.} The statement ``\(\PA\) proves'' itself. The following are written proofs only: that the arguments of Sections \ref{sec:down}--\ref{sec:up} are arithmetical in the truth sets, the use of cut elimination in Lemma~\ref{partial}, and the passage from structures to formal proofs in Proposition~\ref{eleven}. These are the places a referee should read first.
-The facts \ref{cons}--\ref{cut} are taken from the literature.
+
+\lead{How far the check goes} The proof uses only the three standard principles of Lean (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}) and has no gaps. The final theorem, with everything it depends on, was also accepted by a second, separate checker (\lean{nanoda}).
 
 \appendix
 \section{Inside Mac: proof of Theorem~\ref{key}}\label{app:mac}
