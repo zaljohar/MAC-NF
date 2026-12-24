@@ -1,0 +1,637 @@
+% Self-contained manuscript. Compile twice with pdfLaTeX or run latexmk -pdf.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[sc]{mathpazo}
+\usepackage{microtype}
+\usepackage[a4paper,textwidth=154mm,textheight=238mm,top=29mm,headheight=26pt,headsep=8mm,footskip=14mm]{geometry}
+\usepackage{xcolor,fancyhdr,titlesec,enumitem}
+\usepackage[unicode,pdfencoding=auto]{hyperref}
+\definecolor{ink}{HTML}{14394C}
+\definecolor{teal}{HTML}{0C6864}
+\definecolor{slate}{HTML}{42606B}
+\definecolor{ruling}{HTML}{A1BDBD}
+\hypersetup{colorlinks=true,citecolor=teal,linkcolor=teal,urlcolor=teal,
+pdftitle={From the consistency of NF to that of Mac with the seven F-axioms},
+pdfauthor={Zuhair Al-Johar},pdfsubject={A relative consistency proof in Peano arithmetic}}
+\renewcommand{\sfdefault}{lmss}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{slate}\scshape New Foundations and the seven F-axioms}
+\fancyhead[R]{\small\color{slate}Zuhair Al-Johar}
+\fancyfoot[L]{\small\color{slate}Mathematical draft for review}
+\fancyfoot[R]{\small\color{ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ruling}\leaders\hrule height .4pt\hfill}}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrule}{}}
+\ifdefined\SeparateRunningHeads\pagestyle{empty}\fi
+\titleformat{\section}{\LARGE\bfseries\color{ink}}{\thesection}{.64em}{}
+\titlespacing*{\section}{0pt}{.75em}{.65em}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{.55em}{}
+\titlespacing*{\subsection}{0pt}{.8em}{.32em}
+\newtheoremstyle{result}{7pt}{6pt}{\itshape}{}{\bfseries\color{ink}}{.}{.48em}{}
+\theoremstyle{result}
+\newtheorem*{main}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\setlength{\parindent}{1.18em}
+\setlength{\parskip}{1.7pt}
+\setlist{leftmargin=1.7em,topsep=4pt,itemsep=3pt,parsep=0pt,partopsep=0pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\newcommand{\NF}{\mathsf{NF}}
+\newcommand{\PA}{\mathsf{PA}}
+\newcommand{\ACA}{\mathsf{ACA}_0}
+\newcommand{\Mac}{\mathsf{Mac}}
+\newcommand{\MacF}{\mathsf{Mac}_{F}}
+\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\Pow}{\mathcal{P}}
+\newcommand{\NN}{\mathcal{N}}
+\newcommand{\DL}{\mathcal{L}}
+\newcommand{\eh}{\mathrel{\varepsilon}}
+\newcommand{\inL}{\mathrel{\in_{\DL}}}
+\newcommand{\subL}{\mathrel{\subseteq_{\DL}}}
+\newcommand{\lead}[1]{\par\smallskip\noindent{\bfseries\color{teal}#1.}\enspace}
+\newcommand{\sml}[1]{\textsf{\small #1}}
+\newcommand{\nextpage}{\clearpage}
+\begin{document}
+\ifdefined\SeparateRunningHeads\else\thispagestyle{first}\fi
+\begin{center}
+{\sffamily\small\bfseries\color{teal} MATHEMATICAL LOGIC\quad /\quad RESEARCH NOTE\par}
+\vspace{12pt}
+{\huge\bfseries\color{ink} From the consistency of NF to that of\\[3pt] Mac with the seven \(F\)-axioms\par}
+\vspace{10pt}
+{\large Zuhair Al-Johar\footnotemark\par}
+\end{center}
+\footnotetext{University of Baghdad.}
+\begingroup\small
+\noindent\textbf{Abstract.}\enspace
+A model of New Foundations supplies two ingredients. Its arithmetic and
+internal power sets yield a cumulative model of the choice-free Mac Lane
+theory with Rank. Two copies of its universe give the seven clauses for
+an external bijection. We combine the ingredients by comparing finitely
+many points and subsets along a cut-free proof. This proves an
+arithmetical consistency implication by conservativity of
+\(\ACA\) over Peano arithmetic. The construction uses neither
+Proposition~7 of the companion draft nor its finite-support argument.
+\par\endgroup
+
+\section{The statement}
+For a recursively axiomatized first-order theory \(T\), let
+\(\Con(T)\) be the arithmetical sentence
+\(\forall p\,\neg\operatorname{Prf}_T(p,\bot)\). Fix classical
+first-order proof codes, with certificates for scheme instances. Ordinary
+changes between sequent and Hilbert proof codes are available in \(\PA\). We use sequents with empty succedent for refutations.
+\begin{main}
+For the theories specified here and in Section~\ref{seven},
+\[
+  \boxed{\displaystyle
+  \PA\ \vdash\ \Con(\NF)\ \longrightarrow\ \Con(\MacF).}
+\]
+\end{main}
+\noindent
+\(\NF\) has full Extensionality and comprehension for stratified formulas
+with parameters. A stratification assigns integers to variables so equality
+preserves type and membership raises type by one from member to container.
+
+The pure theory \(\Mac\) has Extensionality, Empty Set, Pairing, Union,
+Power Set, Infinity, set Foundation, transitive containment, bounded
+Separation with parameters, and Rank~\cite{base}. Infinity asks for a set
+containing the empty set and closed under \(x\mapsto x\cup\{x\}\).
+Rank is given in full in Section~\ref{rank}. Choice is absent.
+
+\(\MacF\) adds a constant \(S\) and a binary predicate \(F\).
+Separation remains in the pure membership language. One can use \(S\)
+as an ordinary set parameter. There is no atom condition on \(S\).
+
+\lead{Why the direction matters}
+Starting from \(\NF\), the required bijection already exists between two
+copies of its domain. The problem is to combine it with the pure set
+theory. We give a direct proof of that combination. No implication from
+\(\Con(\Mac)\) to \(\Con(\NF)\) is used.
+
+\nextpage
+\section{The seven clauses supplied by NF}\label{seven}
+In a model of the pure theory, take a point sort \(X\) copying the members
+of \(S\), a subset sort \(B\) copying \emph{all internal subsets} of \(S\),
+and incidence \(x\eh b\) given by membership. View \(b\) as the set of
+its incident points. These two sorts are separate even when a single
+ambient object plays both roles.
+
+\lead{The four clauses for a bijection}
+The first four axioms of the project~\cite{sevenref}, with universal
+closure understood, are
+\begin{align*}
+\sml{D}&\quad (\exists y\,F(x,y))\ \longleftrightarrow\ x\in S,\\
+\sml{CD}&\quad F(x,y)\ \longrightarrow\ y\subseteq S,\\
+\sml{I}&\quad F(x,y)\land F(u,v)\ \longrightarrow\ (x=u\leftrightarrow y=v),\\
+\sml{Surj}&\quad y\subseteq S\ \longrightarrow\ \exists x\, F(x,y).
+\end{align*}
+Together these say that \(F\) is the graph of a bijection
+\(f:X\to B\). The graph need not be a set in the pure model.
+
+\lead{The three closure clauses}
+Write \(b=\{x,y\}\) for
+\(\forall t\in X\,(t\eh b\leftrightarrow t=x\lor t=y)\), allowing
+\(x=y\). For \(A,D\in B\), the following collections of points must
+belong to \(B\).
+\begin{align*}
+\sml{U}&\quad \{z\in X\mid \exists a\eh A\ (z\eh f(a))\},\\
+\sml{UC}&\quad \{c\in X\mid \exists a\eh A\ \exists b\eh D\ \exists x,y,z\in X\\[-2pt]
+&\hspace{20mm}(f(a)=\{x,y\}\land f(b)=\{y,z\}\land f(c)=\{x,z\})\},\\
+\sml{UIRS}&\quad \{c\in X\mid \exists a,b\in X\ (f(c)=\{a,b\}\land
+                  \exists t\in X\ (t\eh f(a)\land t\eh f(b)))\}.
+\end{align*}
+These expressions abbreviate first-order sentences with a binary graph
+predicate \(G\) for \(f\). We call the finite theory of the bijection and
+the three closures \(T_{\rm abs}\).
+
+\begin{lemma}\label{identity}
+Every model of \(\NF\) supplies a model of \(T_{\rm abs}\).
+\end{lemma}
+\begin{proof}
+Take two copies of the universe for \(X,B\), membership for incidence,
+and the identity between the copies for \(f\). U is ordinary union,
+with \(z,a,A\) at types zero, one and two.
+In UC assign \(x,y,z\) type zero, \(a,b,c\) type one and \(A,D\)
+type two after identifying the copies. In UIRS assign \(t\) type zero,
+\(a,b\) type one and \(c\) type two. Each output follows by stratified
+comprehension. The graph identifying the copies is external.
+\end{proof}
+\noindent
+Extensionality and stratified comprehension also give an extensional
+Boolean algebra of subsets containing all singletons. This is all the
+common language will need besides infinitely many points.
+
+\nextpage
+\section{From consistency to internal arithmetic}
+We work in \(\ACA\) until the last step. We distinguish the numbers of
+this metatheory from the natural numbers to be constructed inside a
+coded model of \(\NF\). Neither is assumed to be standard.
+
+\lead{The starting diagram}
+Assume \(\Con(\NF)\). The arithmetized Henkin construction gives a
+countable model \(\NN\) and a coded satisfaction relation \(D\) for its
+formulas with assignments. To recall the construction, add fresh
+witness constants and complete the theory by successive consistency
+decisions. Consistency of a finite extension of the enumerated theory
+is an arithmetical test, so a single set of answers suffices. Each
+finite decision history is obtained by number recursion relative to
+this set. Quotient closed terms by provable equality, choosing least
+codes. Membership of a sentence with named parameters in the completion
+gives \(D\). The witness and completeness clauses give its compositional
+laws. This construction works uniformly for all formula codes of the
+metatheory~\cite{simpson}. In particular \(D\) makes true the
+comprehension instance for each formula code with a coded
+stratification, including codes generated later in the construction.
+This is a property of the chosen Henkin completion.
+
+\lead{A fixed input from NF}
+We use Specker's theorem that the universe \(V\) of \(\NF\) cannot be
+well-ordered~\cite{specker}. Only a fixed theorem of \(\NF\) is needed.
+Its finite proof can be read in the Henkin diagram. We detail why
+this gives the particular arithmetic required here.
+
+\begin{lemma}\label{peano}
+In \(\NN\) there is a set \(N\) with zero and a successor, homogeneous in
+the types of their numerical arguments, satisfying the Peano conditions
+and induction for all internal subsets of \(N\).
+\end{lemma}
+\begin{proof}
+Write \([A]\) for the Frege cardinal of \(A\), the set of all sets
+equinumerous with \(A\). Put \(0=[\varnothing]\), and put
+\(R([A],[A\cup\{a\}])\) whenever \(a\notin A\).
+This definition by representatives is stratified. A point has type
+zero, a set of points type one and each cardinal type two. Bijections
+between sets of points use pairs of equal-type arguments.
+
+Extending a bijection by one pair proves functionality. Conversely,
+adjust a bijection of the enlarged sets by a transposition so that the
+two added points correspond, then restrict it. This proves injectivity.
+Zero is outside the range.
+
+Let \(N\) be the intersection of the \(R\)-closed sets of cardinals
+containing zero. This is a stratified definition. The cardinals of
+well-orderable sets form one such set, since a new point can be
+placed last. Well-orderability is invariant under bijection. Thus every
+representative of a member of \(N\) is well-orderable and, by Specker,
+omits a point of \(V\). Successor is therefore total on \(N\).
+Minimality gives the asserted induction.
+\end{proof}
+\noindent
+For \([A]\in N\) we never assume that
+\([A]=[\{\{x\}\mid x\in A\}]\). Thus the argument requires no
+Axiom of Counting.
+
+\nextpage
+\section{A cumulative sequence of internal sets}\label{tower}
+All number arguments may be assigned the same type. Relations on
+tuples of fixed arity use balanced trees of Kuratowski pairs, padding
+to a power of two by repeating a coordinate. The leaves then have
+equal type. For recursion with an internal total operation \(g\), take
+the least relation containing \((0,a)\) and closed under
+\((n,b)\mapsto(n+1,g(n,b))\). Its generating clauses exhaust it,
+since the base pair and the one-step outputs together form a closed
+subrelation. Induction gives exactly one value at each input.
+The same construction with numerical parameters gives the primitive
+recursive operations below. Stratified comprehension supplies the
+induction sets for arithmetical formulas with internal set parameters.
+
+\lead{The levels}
+Let \(u\prec v\) say that bit \(u\) of \(v\) is one, with the units bit
+numbered zero. This is Ackermann's coding of membership. In \(\NN\) use
+\[
+\begin{aligned}
+ D_0&=N, & e_0(v)&=\{u\in N\mid u\prec v\},\\
+ D_{i+1}&=\Pow^{\NN}(D_i), & e_{i+1}(A)&=\{e_i(x)\mid x\in A\}.
+\end{aligned}
+\]
+The index \(i\) belongs to the metatheory. Each \(e_i:D_i\to D_{i+1}\)
+is a \emph{typed formula}. No graph of it is required to be a set in
+\(\NN\). Explicitly, \(e_{i+1}(A)=B\) says that \(A\in D_{i+1}\),
+\(B\in D_{i+2}\), and
+\[
+  \forall z\ (z\in B\leftrightarrow \exists x\in A\ (e_i(x)=z)).
+\]
+Assign members of \(D_i\) type \(i\) up to a common shift. The displayed
+formulas stratify, with the bit relation a fixed set parameter.
+Comprehension gives the values. Uniqueness of binary expansion makes
+\(e_0\) injective, and direct image under an injection preserves
+injectivity. All formula codes here are generated by primitive recursion,
+renaming bound variables. Parameters at different types have distinct
+variable names even if their values coincide. For each \(i\) there is a
+unique coded list of values \(D_0,\ldots,D_i\) in canonical codes,
+by arithmetical induction relative to \(D\) and uniqueness of each
+power set. The uniform relation giving \(e_i(x)=y\) is obtained by
+asking \(D\) about the corresponding formula. No recursion producing
+a sequence of satisfaction relations is involved.
+
+\begin{lemma}\label{end}
+For \(x,y\in D_i\), put \(x \mathrel{E_i} y\) iff \(x\in e_i(y)\).
+Each \(e_i\) embeds \((D_i,E_i)\) as an end substructure of
+\((D_{i+1},E_{i+1})\).
+\end{lemma}
+\begin{proof}
+The \(E_{i+1}\)-members of \(e_i(y)\) are exactly the elements of
+\(e_{i+1}(e_i(y))=e_i[\,e_i(y)\,]\). Hence they are precisely
+the images of the \(E_i\)-members of \(y\).
+\end{proof}
+\noindent
+Let \(\DL\) be the direct limit, with maps \(j_i\). For \(i\le k\), write
+\(e_{ik}\) for the composite, with \(e_{ii}\) the identity. Compare two
+tagged elements at the larger index and use least codes for equality
+classes. These are arithmetical definitions relative to \(D\).
+Every member of an old object is already present at its original level.
+
+\nextpage
+\section{Subsets, Separation and Foundation}\label{trace}
+Put \(R_i=j_{i+1}(D_i)\). Since \(D_i\subseteq D_i\), this is an
+object of \(\DL\). Its members are exactly \(j_i[D_i]\). More generally,
+for \(A\in D_{i+1}\), the members of \(j_{i+1}(A)\) are
+\(j_i[A]\), by the definition of \(e_{i+1}\). Each \(R_i\) is transitive.
+Extensionality holds at a common level by injectivity of \(e_i\)
+and the end-extension property.
+
+\begin{lemma}[Trace]\label{pull}
+For every \(b\) in \(\DL\), the collection
+\(\{x\in D_i\mid j_i(x)\inL b\}\) is an internal subset of \(D_i\)
+in \(\NN\). In particular, \(R_{i+1}=\Pow^{\DL}(R_i)\).
+\end{lemma}
+\begin{proof}
+Represent \(b=j_{k+1}(B)\) with \(k\ge i\). The desired trace is
+\[
+        \{x\in D_i\mid e_{ik}(x)\in B\}.
+\]
+This is stratified by the types of Section~\ref{tower}. If \(b\subL R_i\),
+its trace \(A\) gives \(b=j_{i+1}(A)\) by Extensionality. Conversely
+every element of \(R_{i+1}\) has this form and is a subset of \(R_i\).
+\end{proof}
+
+\lead{The elementary operations}
+The code zero gives the empty set. For two elements of \(R_i\), take
+their pair in \(D_{i+1}\) using their representatives. For
+\(a=j_i(y)\) the union is represented at level \(i+1\) by
+\(\{x\in D_i\mid\exists u\in D_i\ (x\mathrel{E_i}u\land u\mathrel{E_i}y)\}\).
+For its power set use at level \(i+2\)
+\[
+     \{A\in D_{i+1}\mid \forall x\in A\ (x\mathrel{E_i}y)\}.
+\]
+The trace lemma proves exhaustiveness. Transitivity gives transitive
+containment. The set \(R_0\) is inductive, since the successor of the
+set coded by \(v\) is coded by \(v+2^v\), using \(v<2^v\).
+
+\lead{Bounded Separation}
+Lift all parameters and the set being separated to one level \(D_i\).
+For a bounded formula \(\varphi\), let \(\varphi^{(i)}\) replace
+membership by \(E_i\) and restrict variables to \(D_i\). It is
+stratified since \(E_i\) is homogeneous. For \(k\ge i\) we have
+\[
+ D(\varphi^{(i)},\bar a)
+ \quad\longleftrightarrow\quad
+ D(\varphi^{(k)},e_{ik}\bar a),
+\]
+where this notation means evaluation by the Henkin diagram.
+Induct on the formula code. The atomic case follows from the
+embeddings. At a guard \(x\in y\), Lemma~\ref{end} says that the
+candidates at level \(k\) are precisely the images of those at
+level \(i\). Thus for \(y,\bar a\in D_i\), comprehension gives
+\(\{x\in D_i\mid x \mathrel{E_i} y\land\varphi^{(i)}(x,\bar a)\}\) at level
+\(i+1\), with exactly the required members in the limit.
+
+\lead{Set Foundation}
+For nonempty \(b\) choose the least \(i\) with a member of \(b\) in \(R_i\).
+If \(i>0\), every member of such a member lies in \(R_{i-1}\), hence outside
+\(b\). If \(i=0\), the trace is an internal nonempty subset of \(N\).
+Take its least number \(v\). Every \(u\prec v\) is smaller than \(v\).
+
+\nextpage
+\section{Rank, including the internal limit clause}\label{rank}
+A \emph{subhierarchy} is a set of stages well ordered by inclusion,
+starting at \(\varnothing\), such that each immediate successor is the
+power set of its predecessor and the union of every subfamily with no
+greatest member is a stage of the subhierarchy. Both the well-order
+test and the union clause quantify over the subfamilies in the model.
+The axiom Rank says that every set is a subset of a stage in some
+subhierarchy~\cite{base,holmes}.
+
+\begin{lemma}\label{ranklemma}
+Each \(R_i\) is the last stage of a subhierarchy in \(\DL\).
+\end{lemma}
+\begin{proof}
+In the arithmetic of \(\NN\) set
+\[
+     t_0=0,\qquad t_{m+1}=2^{t_m},\qquad
+     d_m=2^{t_m}-1,\qquad h_m=j_0(d_m).
+\]
+Thus \(h_m\) has exactly the members \(j_0(u)\) for \(u<t_m\).
+The first four codes \(d_m\) are \(0,1,3,15\).
+They code the stages, while \(t_m\) counts their members.
+Induction inside \(\NN\) gives \(t_{m+1}>t_m\) and \(t_m\ge m\).
+Consequently the \(h_m\) increase strictly and their union is \(R_0\).
+
+By Lemma~\ref{pull}, every subset of \(h_m\) in \(\DL\) pulls back to
+an internal subset of \([0,t_m)\). Every such subset has a binary code
+\(v<2^{t_m}\). Indeed, for a fixed internal subset, build the code for
+its first \(k\) bits by adding \(2^k\) at step \(k\) just when that bit
+is present. Induction with the subset as parameter proves the claim
+even for nonstandard \(t_m\). Conversely each \(v<2^{t_m}\) codes such
+a subset. Hence \(\Pow^{\DL}(h_m)=h_{m+1}\).
+
+Comprehension in \(\NN\) forms \(\{d_m\mid m\in N\}\) in \(D_1\).
+Its image under \(j_1\) is the set of the \(h_m\). By Pairing and
+Union in \(\DL\), successively adjoin \(R_0,\ldots,R_i\) to obtain
+\[
+       H_i=\{h_m\mid m\in N\}\ \cup\ \{R_0,\ldots,R_i\}.
+\]
+This last finite construction uses arithmetical induction on \(i\).
+Each \(h_m\) is properly below \(R_0\). The tail increases strictly
+by transitivity, Lemma~\ref{pull} and Foundation. Its successive
+stages are powers by that lemma. There is no last \(h_m\).
+
+For any \(A\subL H_i\), the index set
+\(\{m\in N\mid h_m\inL A\}\) is internal to \(\NN\), by pulling
+\(A\) back to \(D_0\) and testing \(d_m\) against this trace. If
+nonempty it has a least index, and if also bounded it has a greatest
+index. The indices in the tail have both extrema whenever present,
+by bounded search in the metatheory. This proves well-ordering.
+A nonempty \(A\) without a greatest member therefore misses the tail
+and is cofinal among the \(h_m\), so its union is \(R_0\).
+The empty union is \(h_0\).
+\end{proof}
+\noindent
+Every object lies in some transitive \(R_i\) and is a subset of it.
+This proves Rank with the required quantifiers.
+
+\nextpage
+\section{Combining the two theories}\label{joint}
+We use three sorts \(U,X,B\) for ambient objects, points and subsets.
+The only common symbols are sorted equality and the incidence relation
+\(\varepsilon\) on \(X\times B\). All further symbols are relational.
+The two sets of axioms will be true in separate structures.
+
+\lead{The pure side}
+Let \(T_{\rm set}\) contain \(\Mac\) on \(U\), with membership \(E\),
+and one sentence \(\exists s\,P(s)\). Here \(P(s)\) says that \(s\)
+is inductive and two relation symbols \(p,q\) are graphs of bijections
+\[
+ p:X\longrightarrow\{u\in U\mid u \mathrel{E} s\},\qquad
+ q:B\longrightarrow\{v\in U\mid v\subseteq_E s\},
+\]
+with \(x\eh b\longleftrightarrow p(x) \mathrel{E} q(b)\) for all \(x,b\).
+Here \(v\subseteq_E s\) means \(\forall t\,(t\mathrel{E}v\to t\mathrel{E}s)\).
+Function notation abbreviates quantification using the graphs.
+These maps have distinct domains. There is no condition linking their
+values when an object is both a member and a subset of \(s\).
+Use \(\DL\) for \(U\), \(R_0\) for \(s\), and separate copies of the
+indicated domains with their natural maps. Sections~\ref{trace}
+and~\ref{rank} give all the pure axioms in the sense of the evaluation
+made explicit in Section~\ref{logic}.
+
+\lead{The abstract side}
+Use \(T_{\rm abs}\) of Section~\ref{seven}, with the graph symbol \(G\),
+in the structure from Lemma~\ref{identity}. Give it an extra infinite
+sort \(U\) carrying only equality, for example a copy of \(N\).
+No axiom of \(T_{\rm abs}\) uses the private symbols of \(T_{\rm set}\).
+
+\begin{lemma}\label{interpret}
+A refutation of \(\MacF\) gives a refutation of
+\(T_{\rm set}\cup T_{\rm abs}\) by a proof transformation available in \(\PA\).
+\end{lemma}
+\begin{proof}
+Work under \(P(s)\) for a fresh parameter \(s\). Give the original
+variables sort \(U\), replace \(S\) by \(s\), and replace \(F(u,v)\) by
+\[
+     \exists x\in X\,\exists b\in B\
+      (p(x,u)\land G(x,b)\land q(b,v)).
+\]
+The bijections prove D, CD, I and Surj. In particular \(q\) covers
+every internal subset, so the inputs to U and UC have representatives.
+By incidence, the image under \(q\) of a pair of points is exactly
+the ambient pair of their \(p\)-images. A common incident point is
+equivalent to an ambient common member, since both sets are subsets
+of \(s\). Translate the three output subsets of Section~\ref{seven}
+by \(q\). Their membership equivalences hold for all ambient objects.
+Outside \(s\), the right sides are false by CD for U and by D for UC
+and UIRS. This gives the three ambient axioms.
+
+The purity of Separation is essential. Every instance translates to
+a pure instance, with \(s\) allowed as a parameter. Substitute in the proof, using
+these fixed derivations, renaming variables and using equality
+congruence for the defining formula. Finally discharge the fresh
+parameter by \(\exists s\,P(s)\). This is recursion on finite proofs.
+\end{proof}
+
+\nextpage
+\section{Finite agreement in the common language}\label{finite}
+On both sides the point sort is infinite and the subset sort is
+extensional, closed under Boolean operations and contains all singletons.
+On the pure side use bounded Separation and Pairing. On the abstract
+side use stratified comprehension. The zero and successor iterates of
+Lemma~\ref{peano} give arbitrarily many distinct points in either
+structure, by arithmetical induction on the requested list length.
+Both ambient sorts are infinite as well.
+
+\begin{lemma}[Finite matching]\label{game}
+For any number \(r\) of moves one can match elements, chosen successively
+on either side in any sort, by elements on the other side, preserving
+all common atomic formulas on matched tuples.
+\end{lemma}
+\begin{proof}
+Match the named elements of \(U\) by equality alone. Match the named
+points bijectively and preserve all their incidences with named
+subsets. The named subsets partition the unnamed points into cells by
+their incidence patterns. With \(k\) moves left require, for every
+pair of corresponding cells \(C,C'\),
+\[
+           \min(|C|,2^k)=\min(|C'|,2^k).
+\]
+This just compares existence of lists of distinct elements up to the
+threshold. It holds at the start. When \(k>0\), answer a new point
+by a point in the corresponding cell. Removing one on both sides
+preserves agreement at \(2^{k-1}\). Repeat previous answers to
+repeated choices.
+
+For a subset move, copy membership on named points. Within each
+unnamed cell the chosen subset splits the cell into two parts.
+Write \(d=2^{k-1}\).
+\begin{itemize}
+\item If the old sizes are below \(2d\), copy the two sizes exactly.
+\item Otherwise both old sizes are at least \(2d\). If a new part
+has size below \(d\), reproduce its size and leave the remainder
+to the other part.
+\item If both parts have size at least \(d\), choose \(d\) points
+for the first part and leave the rest to the second.
+\end{itemize}
+Each reply is available by Boolean operations and finite unions of
+singletons. Combine the cuts over the finitely many cells. This gives
+the invariant for \(k-1\). It also preserves equality on the subset
+sort. A difference is witnessed by a named point or by an occupied
+cell, and the last threshold \(2^0=1\) still detects occupancy.
+\end{proof}
+
+\lead{Uniformity}
+The cells, lists, membership choices and finite unions have number
+codes. Existence of the required unions follows by induction on list
+length with the two structures as parameters. This covers every
+finite length coded in the metatheory. We
+need no single isomorphism that works for all lengths.
+
+\nextpage
+\section{Excluding a coded refutation}\label{logic}
+Suppose there is a refutation of \(\MacF\). By Lemma~\ref{interpret}
+we have one from finitely many sentences of the joint theory.
+Put these sentences in the antecedent of a sequent with empty
+succedent. Use a tree proof in classical sequent calculus with
+multiset contexts, variables as the only terms, atomic identity leaves and the ordinary equivalence and predicate
+congruence axioms for equality in the antecedent. Each equality
+axiom belongs to a single side. Eliminate cuts by first-order cut
+elimination~\cite{cut}. Its finite proof transformations are provably
+total in \(\PA\) by induction on cut rank with subsidiary induction on
+proof heights. The variables substituted must have the same sort.
+
+\lead{Which truth predicates are available}
+Each occurrence in the cut-free tree is a substitution instance
+of a subformula of an end formula. Mark it by origin. Pass the mark
+to the auxiliary formulas and to both copies in an inverse contraction.
+Identical formulas can have different marks. On both sides the axioms other
+than Separation have a fixed bound on logical depth. Their subformulas
+have arithmetical satisfaction by a fixed number of quantifiers over
+the coded structures. For arbitrary coded bounded \(\varphi\), the
+translation of Section~\ref{trace} gives a single arithmetical evaluation
+relative to \(D\). In particular the guard \(\forall x\in y\) is correct
+even when unfolded as an implication, since every member of \(y\)
+occurs at the common level.
+
+A Separation axiom has the form
+\[
+ \forall\bar a\,\forall y\,\exists b\,\forall x\
+ [x \mathrel{E} b\ \leftrightarrow\ (x \mathrel{E} y\land\varphi(x,\bar a))].
+\]
+Evaluate the initial universal block, of arbitrary length, by one
+quantifier over coded tuples. Splitting off one coordinate proves the
+universal clause for every suffix. The remaining two unbounded
+quantifiers have fixed depth above the bounded evaluation.
+Thus all these instances, subformulas and variable substitutions
+have compositional truth. Overlaps agree by induction on formulas.
+No full truth predicate for \(\DL\) has been assumed.
+
+\lead{Following a branch}
+Start at the end sequent, keeping all antecedent occurrences true
+and all succedent occurrences false, each on its marked side under
+matched assignments. Initially this holds by construction. Reserve
+one matching move per new parameter that can occur along a branch,
+for example the total number of variable occurrences in the tree
+plus the number of inferences. Give each eigenvariable a fresh name
+unused outside its premise subtree.
+
+For a propositional rule at least one premise preserves this condition.
+For \(\exists\)-left or \(\forall\)-right choose a witness or counterexample
+on the marked side and match it by Lemma~\ref{game}. At an instantiation rule use
+the assigned variable, matching a fresh arbitrary value if necessary.
+Structural rules preserve the condition. A logical constant cannot close such a branch.
+An identity leaf would make one atom true and false. A private atom is evaluated on just one side.
+A common atom has equal values by the matching invariant. Both cases
+are impossible. This branch argument is arithmetical induction on
+the proof tree with the coded evaluations as parameters.
+
+\nextpage
+\section{The conclusion in Peano arithmetic}
+The previous section excludes a coded refutation on the sole
+consistency assumption with which we began. We have established
+\[
+       \ACA\ \vdash\
+       \Con(\NF)\ \longrightarrow\ \Con(\MacF).
+\]
+The displayed implication is a sentence of first-order arithmetic.
+Arithmetical conservativity of \(\ACA\) over \(\PA\)~\cite{simpson}
+therefore gives the stated theorem.
+
+To see why conservativity applies, take any arithmetical sentence. If it is unprovable in \(\PA\), there
+is a model of \(\PA\) in which it fails. Take as the second-order part
+all subsets definable with number parameters in that model. Substituting
+definitions for set parameters verifies arithmetical comprehension
+and induction. The resulting model of \(\ACA\) still falsifies the
+sentence. This last metatheorem is applied to the entire implication.
+
+\lead{What was avoided}
+The source of the abstract bijection is Lemma~\ref{identity}.
+The comparison in Lemma~\ref{game} forgets that bijection and retains
+only unary incidence. Thus Proposition~7 of the companion draft~\cite{companion}, which constructs an equivariant bijection from
+finite supports, has no role here. The argument also avoids importing
+a claim of equiconsistency for a different presentation of Mac Lane
+set theory. It does not give a global automorphism, an expansion of
+every given model on its current domain, or a proof inside \(\NF\)
+of \(\Con(\MacF)\).
+
+\lead{Declaration of AI assistance}
+\textit{Statement by ChatGPT (OpenAI).}
+I prepared this draft at Zuhair Al-Johar's request. I used the project
+definitions and the companion draft's comparison of points and subsets.
+I developed the argument using Ackermann codes, the verification of
+Rank and the two-structure cut-free proof for this note. This is a
+mathematical draft for independent review. I did not implement or verify it in Lean.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{4pt}\setlength{\parskip}{0pt}
+\bibitem{base} Z.~Al-Johar,
+\href{https://github.com/zaljohar/boffaMac-to-NF/blob/main/Boffa-MacLane-to-NF/MacLane.lean}
+{\emph{Boffa--MacLane to NF}}, project definitions of the pure base, subhierarchy and Rank.
+\bibitem{sevenref} Z.~Al-Johar, \emph{A direct Lean proof of consistency for
+\(\mathsf{ZF}_F\)}, \href{https://github.com/zaljohar/ZF_F/blob/main/ZFF/Theory.lean\#L166-L179}
+{the seven clauses for \(F\)}. Only these clauses are used.
+\bibitem{companion} Z.~Al-Johar, \emph{Mac Lane set theory and the seven
+\(F\)-axioms}, revised project draft, \S\S2--3 and 12.
+\bibitem{specker} E.~Specker, \href{https://doi.org/10.1073/pnas.39.9.972}
+{The axiom of choice in Quine's New Foundations for mathematical logic},
+\emph{Proc. Natl. Acad. Sci. USA} \textbf{39} (1953), 972--975.
+\bibitem{holmes} M.~R.~Holmes, \href{https://doi.org/10.1215/00294527-1722764}
+{The usual model construction for NFU preserves information},
+\emph{Notre Dame J. Formal Logic} \textbf{53} (2012), 571--580.
+\bibitem{cut} A.~S.~Troelstra and H.~Schwichtenberg, \emph{Basic Proof Theory},
+2nd ed., Cambridge University Press, 2000.
+\bibitem{simpson} S.~G.~Simpson, \emph{Subsystems of Second Order Arithmetic},
+2nd ed., Cambridge University Press, 2009.
+\end{thebibliography}
+\endgroup
+\end{document}
