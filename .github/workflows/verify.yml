@@ -1,1 +1,70 @@
+name: Mac–NF proof verification
 
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-nf-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lean 4.36.0 and independent audits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out proof
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          sdk="$RUNNER_TEMP/lean-sdk"
+          mkdir -p "$sdk"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            -o "$sdk/lean.tar.zst"
+          tar --zstd -xf "$sdk/lean.tar.zst" -C "$sdk"
+          rm "$sdk/lean.tar.zst"
+          echo "$sdk/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Get pinned Mathlib dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p verification-output
+          lean --version | tee verification-output/lean-version.log
+          lake --version | tee verification-output/lake-version.log
+          lean --version | grep -F 'version 4.36.0,'
+          sha256sum -c verification/proof-sources.sha256 | tee verification-output/source-before.log
+          lake exe cache get \
+            Mathlib.Algebra.Order.BigOperators.Group.Finset \
+            Mathlib.Data.Fintype.Pigeonhole Mathlib.Data.Fintype.Powerset \
+            Mathlib.Data.Nat.Pairing Mathlib.Data.Set.Countable \
+            Mathlib.ModelTheory.Satisfiability Mathlib.SetTheory.Cardinal.Finite \
+            Mathlib.Tactic.Common Mathlib.Tactic.FinCases Mathlib.Tactic.IntervalCases \
+            Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring \
+            2>&1 | tee verification-output/cache.log
+
+      - name: Build, check signatures, semantics, and axioms
+        shell: bash
+        run: bash verification/verify.sh
+
+      - name: Preserve logs and proof exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-nf-verification-${{ github.sha }}
+          path: verification-output/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
