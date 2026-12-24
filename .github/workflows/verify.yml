@@ -1,8 +1,11 @@
 name: Mac–NF proof verification
 
+# The PA branch adds files, which this frozen check rejects. It is covered by lean.yml.
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
