@@ -1,0 +1,530 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,lmodern,microtype,enumitem,booktabs,array,longtable}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[hidelinks,pdftitle={From Mac to NF}]{hyperref}
+\newcommand{\NF}{\mathsf{NF}}\newcommand{\Mac}{\mathsf{Mac}}\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\M}{\mathcal M}\newcommand{\Pow}{\mathcal P}\newcommand{\N}{\mathbb N}
+\newcommand{\Rec}{\operatorname{Rec}}\newcommand{\Ps}{\mathcal P_{\!s}}\newcommand{\Rel}{\operatorname{Rel}}
+\newcommand{\supp}{\operatorname{supp}}\newcommand{\tp}{\operatorname{tp}}\newcommand{\Nb}{\operatorname{N}}
+\newcommand{\dom}{\operatorname{dom}}\newcommand{\ran}{\operatorname{ran}}\newcommand{\col}{\operatorname{col}}
+\newcommand{\fr}[1]{\mathfrak F(#1)}\newcommand{\low}{\ell}\newcommand{\high}{u}
+\newcommand{\q}[1]{\langle #1\rangle}\newcommand{\s}{\iota}\newcommand{\sm}{\smallsetminus}
+\newcommand{\Pairs}{\Pi}\newcommand{\Sing}{\Sigma}\newcommand{\Two}{\Delta}\newcommand{\Meet}{I}
+\newcommand{\E}{\mathcal E}\newcommand{\Tup}{\mathcal T}\newcommand{\Pro}{\operatorname{Pr}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\theoremstyle{plain}\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\title{From Mac to NF}
+\author{Draft for the paper of Zuhair Al-Johar\\ \small The written form of the proof checked in Lean (\texttt{MacToNF.lean})}\date{}
+\begin{document}\maketitle\sloppy
+\begin{abstract}\noindent
+We prove that if \(\Mac\) is consistent then \(\NF\) is consistent. From a model of \(\Mac\) we get a set \(X\), a family \(B\) of subsets of \(X\), and a
+bijection \(f\) from \(X\) onto \(B\) with the seven clauses. Calling \(x\) a member of \(y\) when \(x\in f(y)\) gives a model of \(\NF\).
+Every numbered statement below is a theorem checked in Lean, or a part of one, and the proofs follow the Lean proofs step by step. Section~\ref{sec:lean} says which is which.
+\end{abstract}
+
+\section{The statement and the plan}\label{sec:plan}
+\(\Mac\) has Extensionality, Empty Set, Pairing, Union, Power Set, Infinity, Foundation for sets, Transitive Containment, Separation for bounded formulas with
+parameters, and Rank. Choice is not an axiom. \(\NF\) has Extensionality, and Comprehension for every stratified formula, with parameters.
+A theory is consistent when no contradiction can be derived from it.
+
+\begin{theorem}\label{main}
+If \(\Mac\) is consistent, then \(\NF\) is consistent.
+\end{theorem}
+
+\begin{definition}\label{sol}
+Let \(X\) be a set and \(B\) a family of subsets of \(X\). A \emph{solution} is a bijection \(f\) from \(X\) onto \(B\) such that, for all \(a,b\in B\),
+\begin{enumerate}[label=(\roman*)]
+\item \(\{x\in X:\neg(x\in a\wedge x\in b)\}\in B\), and \(\{x\}\in B\) for every \(x\in X\);
+\item (clause U) \(\bigcup_{x\in a}f(x)\in B\);
+\item (clause UC) the set of all \(c\in X\) with the following property is in \(B\): there are \(r\in a\), \(s\in b\) and \(x,y,z\in X\) such that
+\(f(r)=\{x,y\}\), \(f(s)=\{y,z\}\), \(f(c)=\{x,z\}\);
+\item (clause UIRS) the set of all \(c\in X\) such that \(f(c)=\{x,y\}\) for some \(x,y\) with \(f(x)\cap f(y)\neq\varnothing\) is in \(B\).
+\end{enumerate}
+\end{definition}
+
+\noindent The other four of the seven clauses, D, CD, I and Surj, say that \(f\) is a bijection from \(X\) onto \(B\).
+Here \(X\) plays the part of \(S\), and \(B\) the part of the family of subsets of \(S\).
+In \(\Mac_F\) condition (i) comes for free, from bounded Separation and Pairing. Here it must be stated. \(\NF\) does not occur in this definition.
+
+\medskip\noindent The proof has three steps.
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Every model of \(\Mac\) gives a solution (Theorem~\ref{step1}, Sections \ref{sec:inside}--\ref{sec:limit}).
+\item A solution gives a model of six axioms (Theorem~\ref{step2}, Section~\ref{sec:six}).
+\item The six axioms give all of \(\NF\) (Theorem~\ref{step3}, Section~\ref{sec:nf}).
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{main} from the three steps]
+Let \(\Mac\) be consistent. By the completeness theorem it has a model. By the three steps \(\NF\) has a model. So \(\NF\) is consistent.
+\end{proof}
+
+\lead{The idea of Step 1}
+In a model of \(\Mac\) no set can be matched with all its subsets. We therefore look only at subsets that are unchanged by enough symmetries of a certain graph.
+We find a set \(X\) such that \(X\), with its symmetric relations, and the family of these subsets, with its symmetric relations, cannot be told apart by a game with \(k\) moves.
+This is done for every \(k\). By compactness there is then a structure in which no finite game can tell them apart, and in a countable structure this gives the bijection.
+
+\section{Working inside a model of Mac}\label{sec:inside}
+Fix a model \(\M\) of \(\Mac\). It may be ill-founded, and its numbers may be nonstandard. In Sections \ref{sec:inside}--\ref{sec:shift} all sets, relations and functions are
+sets of \(\M\), unless we say otherwise.
+
+\lead{Numbers} \(\N\) is the least inductive set of \(\M\). Its members may be nonstandard. We call an ordinary natural number \emph{standard}. The letters \(n,i,a,b,c,d\), when they
+are used as indices of levels, rays or cuts, always stand for standard numbers.
+
+\lead{Induction} A property of numbers may be proved by induction when it defines a subset of \(\N\) in \(\M\). This is so for all properties used below, since their
+quantifiers range over fixed sets of \(\M\) and bounded Separation applies. A function \(g:Y\to Y\) in \(\M\) can be iterated: there is a function \(k\mapsto g^k(y)\) in \(\M\).
+
+\lead{Finite sets} A set \(s\) of members of \(Y\) is \emph{finite} if it belongs to every family of subsets of \(Y\) that contains \(\varnothing\) and is closed under adding one element. So
+a property of finite sets can be proved by adding elements one at a time. In this way one proves:
+\begin{itemize}
+\item subsets, images and unions of two finite sets are finite, and a function from a finite set to \(\N\) is bounded;
+\item every finite set has a \emph{numbering}, that is, a one-to-one relation between a set of numbers and the finite set;
+\item if for every \(y\) in a finite set there is a \(z\) with \(R(y,z)\), then some finite \(r\subseteq R\) contains for each such \(y\) at least one pair \((y,z)\). So finitely many choices need no axiom of choice.
+\end{itemize}
+
+\noindent The construction uses Extensionality, Empty Set, Pairing, Union, Power Set, Infinity, Foundation and bounded Separation. Rank and Transitive Containment are not used.
+
+\section{A finite number of levels}\label{sec:levels}
+For standard \(i\) put
+\[T_0=\Pow(\N),\qquad Q_i=\Pow(T_i),\qquad T_{i+1}=\Pow(Q_i).\]
+Only finitely many of these sets are used in one construction, so no recursion on power sets is needed in \(\M\).
+
+\begin{lemma}\label{codes}
+\begin{enumerate}[label=(\alph*)]
+\item For \(K=T_i\) and for \(K=Q_i\) there are one-to-one functions \(\nu:\N\to K\) and \(\q{\cdot,\cdot}:K\times K\to K\).
+\item For \(i\le m\) there are one-to-one functions \(j_i:T_i\to T_m\) with \(j_i[T_i]\subseteq j_k[T_k]\) for \(i\le k\le m\).
+\item The partial functions from \(Q_n\) to \(T_{n+1}\) can be coded one-to-one by members of \(T_{n+1}\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Suppose \(A\) has two one-to-one functions \(l,r:A\to A\) with disjoint ranges and a one-to-one function \(\nu:\N\to A\). Then \(\Pow(A)\) has the pairing \(\q{s,t}=l[s]\cup r[t]\) and the
+function \(m\mapsto\{\nu(m)\}\). For \(A=\N\) take \(l(m)=2m\), \(r(m)=2m+1\). This gives \(T_0\). If \(A\) has a pairing and \(\nu\), take
+\(l(x)=\q{\nu(0),x}\), \(r(x)=\q{\nu(1),x}\). This takes us from each level to the next.
+
+(b) The function \(x\mapsto\{\{x\}\}\) sends \(T_i\) one-to-one into \(T_{i+1}\). Compose these functions, going up from \(T_i\) to \(T_m\).
+
+(c) Here \(T_{n+1}=\Pow(K)\) with \(K=Q_n\). Code a partial function \(L\) from \(K\) to \(\Pow(K)\) by
+\[\{\q{\nu(0),\q{x,y}}:x\in\dom L,\ y\in L(x)\}\cup\{\q{\nu(1),x}:x\in\dom L\}.\]
+The second part gives the domain, and the first part gives the values.
+\end{proof}
+
+\section{The graph}\label{sec:graph}
+Fix a standard \(n\). Let \(J=T_{n+1}\), and let \(j_i:T_i\to J\) for \(i\le n\) be as in Lemma~\ref{codes}(b). Fix one element \(o\in j_0[T_0]\).
+
+\lead{Colours} A \emph{colour} is a triple \((i,h,\tau)\). Its \emph{ray} \(i\) is one of \(0,\dots,n\). Its \emph{height} \(h\) is any member of \(\N\). Its \emph{tip} \(\tau\) is in \(j_i[T_i]\) if \(h=0\),
+and \(\tau=o\) if \(h>0\). Two colours \emph{fit} if they have the same ray and their heights differ by exactly one.
+
+\begin{lemma}\label{graph}
+There is a set \(W\) of \emph{vertices}. Each vertex \(v\) has a birth in \(\N\), a colour \(\col v\), a label in \(J\) and a list, which is a partial function from \(Q_n\) to \(W\), such that:
+\begin{enumerate}[label=(\arabic*)]
+\item every vertex in the list of \(v\) has smaller birth than \(v\) and a colour that fits \(\col v\);
+\item for every number \(t\), colour \(c\), label \(\xi\), and every partial function \(L\) from \(Q_n\) to vertices born before \(t\) with colours that fit \(c\), there is a vertex with exactly these data;
+\item a vertex is determined by its birth, colour, label and list;
+\item there is a one-to-one function \(\mathrm{ix}:W\to J\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{codes} we can code \((t,c,\xi,L)\) one-to-one by a member of \(J\), where \(L\) is a partial function from \(Q_n\) to \(J\). For \(H\subseteq J\), call a code of
+\((t,c,\xi,L)\) \emph{a node over} \(H\) if each value of \(L\) is in \(H\) and is itself the code of some \((t',c',\xi',L')\) with \(t'<t\) and \(c'\) fitting \(c\). Let \(W\) be the intersection of all \(H\subseteq J\) that
+contain every node over \(H\). Then \(W\) contains every node over \(W\), and every member of \(W\) is a node over \(W\). So each vertex is the code of its data. This gives (1), (2) and (3). For (4), a vertex is a member of \(J\).
+\end{proof}
+
+\noindent Join \(v\) and \(w\), written \(v\sim w\), if one of them is in the list of the other. Joined vertices have fitting colours. So vertices of the same colour are not joined, and neither are vertices of the same birth.
+If \(v\sim w\) and \(w\) is not born after \(v\), then \(w\) is in the list of \(v\).
+
+\begin{lemma}[New vertices]\label{fresh}
+Let \(s\) be a finite set of vertices, \(c\) a colour, \(P\) a set of vertices and \(m\) a number. There is a vertex \(v\notin s\) of colour \(c\), born after \(m\), such that for every \(w\in s\)
+\[v\sim w\iff \col w\text{ fits }c\text{ and }w\in P.\]
+\end{lemma}
+\begin{proof}
+Take \(t>m\) larger than all births in \(s\), and a numbering \(e\) of \(s\). Let \(v\) have birth \(t\), colour \(c\), any label, and the list that sends \(\nu(i)\) to the \(i\)-th member of \(s\) if that member is in \(P\) and its
+colour fits \(c\).
+\end{proof}
+
+\section{Extending partial isomorphisms}\label{sec:extend}
+Let \(R\) be a one-to-one partial function from colours to colours such that for \(c,c'\in\dom R\), \(c\) fits \(c'\) exactly when \(R(c)\) fits \(R(c')\). A \emph{partial isomorphism along} \(R\) is a
+one-to-one partial function \(P\) from vertices to vertices with \(\col P(x)=R(\col x)\) and \(x\sim x'\iff P(x)\sim P(x')\) for \(x,x'\in\dom P\).
+
+\begin{lemma}\label{lift}
+Every finite partial isomorphism \(T\) along \(R\) extends to a partial isomorphism along \(R\) whose domain is the set of all vertices with colour in \(\dom R\), and whose range is the set of all vertices with colour in \(\ran R\).
+\end{lemma}
+\begin{proof}
+We build stages. At stage \(k\) we have a number \(m\ge k\) and a partial isomorphism \(P\supseteq T\) along \(R\) such that
+\begin{enumerate}[label=(\arabic*)]
+\item all vertices in \(\dom P\) and \(\ran P\) are born before \(m\);
+\item if \(x\in\dom P\sm\dom T\), \(w\) is in the list of \(x\) and \(\col w\in\dom R\), then \(w\in\dom P\); and the same for \(\ran P\), \(\ran T\) and \(\ran R\);
+\item all vertices born before \(k\) with colour in \(\dom R\) are in \(\dom P\), and those with colour in \(\ran R\) are in \(\ran P\).
+\end{enumerate}
+Start with \(k=0\), \(P=T\), and \(m\) above all births in \(T\).
+
+\emph{One step on the left.} Fix a numbering of \(T\) once and for all. Let \(x\) be born at \(k\), with colour in \(\dom R\), and \(x\notin\dom P\). Its partner \(y\) is the vertex with birth \(m\), colour \(R(\col x)\), label
+\(\mathrm{ix}(x)\) and the following list:
+\begin{itemize}
+\item \(\q{\nu(0),q}\mapsto P(w)\), if \(w\) is the value of the list of \(x\) at \(q\) and \(w\in\dom P\);
+\item \(\q{\nu(1),\nu(i)}\mapsto P(w)\), if \((w,T(w))\) is the \(i\)-th pair of \(T\) and \(x\sim w\).
+\end{itemize}
+This list is allowed by Lemma~\ref{graph}(2), because the values are born before \(m\) and their colours fit. All such \(x\) get their partners at the same time.
+
+Different \(x\) get different partners because the labels differ. The partners are new because of their birth. We check joining. Let \(w\in\dom P\). If \(x\sim w\), then either \(w\) is in the list of \(x\), and \(P(w)\) is in the list of
+\(y\) by the first line; or \(x\) is in the list of \(w\). In the second case \(x\notin\dom P\), so \(w\in\dom T\) by (2), and \(P(w)\) is in the list of \(y\) by the second line. Conversely, if \(y\sim P(w)\), then \(P(w)\) is born before
+\(y\), so it is in the list of \(y\), and this happens only when \(x\sim w\). Two new \(x\) have the same birth and are not joined, and the same holds for their partners.
+
+Condition (2) holds for the new \(x\), since its list has only vertices born before \(k\), and by (3) those with colour in \(\dom R\) are in \(\dom P\). It holds for \(y\), since its list contains only values of \(P\). Now \(m+1\) is a bound for the births.
+
+\emph{One step on the right} is the same step for the inverse functions. After both steps we are at stage \(k+1\), with the bound \(m+2\). The stages are obtained by iterating one function along \(\N\), and (1)--(3) are proved by induction in \(\M\).
+The union of all stages is the required partial isomorphism.
+\end{proof}
+
+\noindent Let \(G\) be the set of all automorphisms of the graph, that is, bijections \(W\to W\) preserving colours and joining. Take for \(R\) the identity on all colours:
+
+\begin{lemma}\label{homog}
+Every finite partial isomorphism that preserves colours extends to an automorphism. In particular, let \(L\) be a finite set of vertices, and let \(u,v\notin L\) have the same colour and be joined to the same members of \(L\). Then some
+\(g\in G\) fixes every member of \(L\) and has \(g(v)=u\).
+\end{lemma}
+
+\section{Supports}\label{sec:supp}
+Let \(G\) act on a set \(Y\). A set \(D\) of vertices \emph{supports} \(S\subseteq Y\) if \(g[S]=S\) for every \(g\in G\) that fixes all members of \(D\). Let \(\Ps(Y)\) be the set of all \(S\subseteq Y\) that have a finite support.
+
+A \emph{region} is a set \(V\) of vertices with \(g[V]=V\) for all \(g\in G\). Let \(\Nb(V)\) be \(V\) together with all vertices joined to members of \(V\). We say that \(V\) \emph{covers} \(Y\) if for each \(y\in Y\) there is a finite \(L\subseteq V\) such that every \(g\) fixing all members of
+\(L\) has \(gy=y\).
+
+\begin{lemma}\label{delete}
+Let \(E\) be a finite support of \(S\subseteq Y\).
+\begin{enumerate}[label=(\alph*)]
+\item If \(D\) is another finite support of \(S\) and \(v\notin D\), then \(E\sm\{v\}\) supports \(S\).
+\item If a region \(V\) covers \(Y\) and \(v\notin\Nb(V)\), then \(E\sm\{v\}\) supports \(S\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let \(g\) fix all members of \(E\sm\{v\}\). If \(g(v)=v\), then \(g\) fixes all of \(E\) and \(g[S]=S\).
+
+(a) Let \(g(v)\ne v\), and let \(F=(E\sm\{v\})\cup D\). By Lemma~\ref{fresh} there is a vertex \(u\notin F\cup\{v\}\) with the colour of \(v\) and joined to the same members of \(F\) as \(v\). By Lemma~\ref{homog} some \(h\) fixes all members of
+\(F\) and has \(h(v)=u\). Since \(h\) fixes \(D\), \(h[S]=S\). Now \(u=h(v)\) and \(g(v)\) are both outside \(E\). They have the same colour, and are joined to the same members of \(E\): on \(E\sm\{v\}\) both agree with \(v\), and neither is joined to \(v\), which has
+the same colour. So some \(k\) fixes all members of \(E\) and has \(k(u)=g(v)\). Then \(k[S]=S\), and \(kh\) agrees with \(g\) on \(E\). Hence \(g[S]=kh[S]=S\).
+
+(b) Let \(x\in Y\), and let \(L\subseteq V\) be finite as in the definition of covering. Put \(F=(E\sm\{v\})\cup g[L]\). Neither \(v\) nor \(g(v)\) is in \(F\) if \(g(v)\neq v\), since \(v\notin V\). They have the same colour. They are joined to the same members of \(E\sm\{v\}\), and to
+no member of \(g[L]\subseteq V\), because \(v\) is joined to no member of \(V\). So some \(k\) fixes all members of \(F\) and has \(k(g(v))=v\). Then \(kg\) fixes all of \(E\), and it agrees with \(g\) on \(L\), so \(kgx=gx\). Hence \(x\in S\iff kgx\in S\iff gx\in S\).
+\end{proof}
+
+\begin{lemma}\label{least}
+Let \(S\subseteq Y\) have a finite support. The intersection \(\supp(S)\) of all finite supports of \(S\) is itself a finite support of \(S\). Moreover \(\supp(g[S])=g[\supp(S)]\), and if a region \(V\) covers \(Y\) then \(\supp(S)\subseteq\Nb(V)\).
+\end{lemma}
+\begin{proof}
+Let \(E\) be a finite support. Each vertex of \(E\) outside \(\supp(S)\) is missing from some finite support, so by Lemma~\ref{delete}(a) it can be deleted. Delete these finitely many vertices one at a time. What remains is \(\supp(S)\). The second statement holds because \(g\) carries the
+finite supports of \(S\) to those of \(g[S]\). If some \(v\in\supp(S)\) were outside \(\Nb(V)\), then by Lemma~\ref{delete}(b) \(\supp(S)\sm\{v\}\) would be a finite support, which is impossible.
+\end{proof}
+
+\section{Records}\label{sec:rec}
+A \emph{name} is a set of pairs (number, vertex). Let \(a\le n\) and let \(V\) be a region. A \emph{record} in \(\Rec(a,V)\) is a pair \((D,r)\), where \(D\) is a set of names, \(r\subseteq D\times T_a\), and all vertices that occur in the names in \(D\) belong to one
+finite subset of \(V\). The names themselves, and the set \(D\), need not be finite. The group \(G\) acts on records by moving vertices. The finite set of vertices in the definition shows that \(V\) covers \(\Rec(a,V)\).
+
+\lead{Regions given by heights} For a function \(h\) from \(\{0,\dots,n\}\) to standard numbers let \(V_h\) be the set of vertices whose height is at least \(h(i)\), where \(i\) is the ray. Let \(h^-(i)=h(i)-1\) if \(h(i)>0\), and \(h^-(i)=0\) if \(h(i)=0\).
+Joined vertices differ by one in height, so \(\Nb(V_h)\subseteq V_{h^-}\). If \(v\in V_{h^-}\), then every vertex on the same ray that is one step higher is in \(V_h\).
+
+\medskip\noindent In the next three statements \(a<b\le n\), and \(h(i)=0\) exactly when \(i\le b\).
+
+\begin{lemma}\label{upper}
+There is a one-to-one function \(U:\Ps(\Rec(a,V_h))\to\Rec(b,V_{h^-})\) that commutes with \(G\).
+\end{lemma}
+\begin{proof}
+First note that every \(w\in V_h\) has its tip in \(j_b[T_b]\). If its height is \(0\), then its ray is some \(i\le b\) and the tip is in \(j_i[T_i]\subseteq j_b[T_b]\). Otherwise the tip is \(o\in j_0[T_0]\).
+
+\emph{Pictures.} Let \(S\in\Ps(\Rec(a,V_h))\) and \(K=\supp(S)\). By Lemma~\ref{least} \(K\) is finite and \(K\subseteq V_{h^-}\). Let \(e\) be a numbering of \(K\), and let \(p=(D,r)\) be a record in \(\Rec(a,V_h)\). Choose a finite \(M\) with \(K\subseteq M\subseteq V_h\cup K\) that contains all vertices of
+\(p\), and a numbering \(\varphi\) of \(M\). For a name \(t\) let \(\bar t\) be the set of pairs \((i,m)\) such that the \(m\)-th vertex of \(M\) is paired with \(i\) in \(t\). So \(\bar t\) is \(t\) with vertices replaced by their numbers. The \emph{picture} of \(p\) consists of eight sets:
+\begin{itemize}
+\item \(\{\bar t:t\in D\}\), \ \(\{(\bar t,\alpha):(t,\alpha)\in r\}\), \ \(\bar e\), and \(\bar\varphi\) (which gives the numbers that are used);
+\item the pairs \((m,m')\) such that the \(m\)-th and the \(m'\)-th vertex are joined;
+\item the pairs \((m,\text{ray of the }m\text{-th vertex})\), and the pairs \((m,\text{height of the }m\text{-th vertex})\);
+\item the pairs \((m,q)\) such that the tip of the \(m\)-th vertex is \(j_b(\sigma)\) for some \(\sigma\in T_b\) with \(q\in\sigma\). (Recall \(T_b=\Pow(Q_{b-1})\).)
+\end{itemize}
+By Lemma~\ref{codes} and \(a\le b-1\), each member of these sets can be coded in \(Q_{b-1}\), and so the picture can be coded by one member \(\mathrm{pic}(\varphi,e,p)\) of \(T_b\).
+
+\emph{The function \(U\).} Let \(U(S)=(D_S,r_S)\), where \(D_S\) is the set of all numberings \(e\) of \(K\), and \(r_S\) is the set of all \((e,\mathrm{pic}(\varphi,e,p))\) with \(e\in D_S\), \(p\in S\) and \(\varphi\) as above. All vertices of the names in \(D_S\) are in \(K\), so
+\(U(S)\in\Rec(b,V_{h^-})\). No choice of \(e\) or \(\varphi\) was made. Moving everything by \(g\) does not change a picture, so \(U(gS)=gU(S)\).
+
+\emph{Equal pictures.} Suppose \(\mathrm{pic}(\varphi,e,p)=\mathrm{pic}(\varphi',e,p')\) for the same \(e\). We claim that some \(g\in G\) fixes all members of \(K\) and has \(gp=p'\). Send the \(m\)-th vertex of \(\varphi\) to the \(m\)-th vertex of \(\varphi'\). By the pictures this is a finite one-to-one function that preserves
+joining, rays and heights. It preserves tips. For a vertex in \(K\), \(\bar e\) shows that its partner is the same vertex, and the same holds when the partner is in \(K\). If both vertices are in \(V_h\), their tips are in \(j_b[T_b]\) and the last set of the picture shows that they are equal. So Lemma~\ref{homog} gives \(g\).
+By \(\bar e\) it fixes the members of \(K\), and by the first two sets of the picture \(gp=p'\).
+
+\emph{\(U\) is one-to-one.} From \(U(S)\) we get \(D_S\) and hence \(K\). Fix \(e\in D_S\). For any record \(p\) in \(\Rec(a,V_h)\), and any \(\varphi\) suitable for \(p\),
+\[p\in S\iff (e,\mathrm{pic}(\varphi,e,p))\in r_S.\]
+The direction from left to right is the definition. In the other direction there is \(p'\in S\) with the same picture over \(e\), so \(gp'=p\) for some \(g\) that fixes the support \(K\) of \(S\), and \(p\in S\). So \(U(S)\) determines \(S\).
+\end{proof}
+
+\begin{lemma}\label{lower}
+There is a one-to-one function \(U':\Rec(b,V_{h^-})\to\Ps(\Rec(a,V_h))\) that commutes with \(G\).
+\end{lemma}
+\begin{proof}
+Say that a name \(z\) \emph{points at} a name \(t\) if for each number \(i\): every vertex paired with \(i\) in \(z\) is joined to some vertex paired with \(i\) in \(t\), and every vertex paired with \(i\) in \(t\) is joined to some vertex paired with \(i\) in \(z\). Fix \(\alpha_0=\nu(0)\in T_a\). For a vertex \(v\) let \([v]=\{(0,v)\}\). We use two kinds of records:
+\[p_0(z)=(\{z\},\varnothing),\qquad p_1(z,v)=(\{z,[v]\},\{([v],\alpha_0)\}).\]
+They are different, since only the first has an empty second part. Also \(p_0(z)\) determines \(z\), and \(p_1(z,v)\) determines \(z\) and \(v\).
+
+For \(q=(D,r)\in\Rec(b,V_{h^-})\) let \(U'(q)\) be the set of all records in \(\Rec(a,V_h)\) of these two forms:
+\begin{itemize}
+\item \(p_0(z)\), where \(z\) points at some \(t\in D\);
+\item \(p_1(z,v)\), where \(z\) points at some \(t\) and \(v\) has colour \((b,0,j_b(\alpha))\) for some \((t,\alpha)\in r\).
+\end{itemize}
+This commutes with \(G\). An automorphism that fixes the finitely many vertices of \(q\) fixes \(q\), and so maps \(U'(q)\) to itself. So \(U'(q)\) has a finite support.
+
+\emph{Isolating one name.} Let \(A\subseteq V_{h^-}\) be finite and let \(t\) be a name with vertices in \(A\). For each \(v\in A\) there is, by Lemma~\ref{fresh}, a vertex \(v^*\) on the ray of \(v\), one step higher and with tip \(o\), that is joined to \(v\) and to no other member of \(A\). Then \(v^*\in V_h\). Choose a finite set of pairs
+\((v,v^*)\) with at least one for every \(v\in A\), and let \(z\) be the set of all \((i,v^*)\) with \((i,v)\in t\). Then \(z\) points at \(t\), and at no other name with vertices in \(A\).
+
+\emph{\(U'\) is one-to-one.} Let \(U'(q)=U'(q')\), with \(q=(D,r)\) and \(q'=(D',r')\). Let \(A\) contain the vertices of both. Let \(t\in D\) and take \(z\) as above. Then \(p_0(z)\in U'(q)=U'(q')\), so \(z\) points at some \(t'\in D'\). Hence \(t'=t\) and \(t\in D'\). Let \((t,\alpha)\in r\). Take a vertex \(v\) of colour \((b,0,j_b(\alpha))\). It is in \(V_h\) because
+\(h(b)=0\). Then \(p_1(z,v)\in U'(q')\). So \(z\) points at some \(t'\) with \((t',\alpha')\in r'\) and \(v\) has colour \((b,0,j_b(\alpha'))\). Hence \(t'=t\) and \(\alpha'=\alpha\), and \((t,\alpha)\in r'\). By symmetry \(q=q'\).
+\end{proof}
+
+\lead{Relations} For a set \(Y\) on which \(G\) acts, let \(\Rel(Y)\) be the set of all symmetric relations on \(Y\) in \(\M\) that have a finite support. This means that some finite \(E\) has the property that every \(g\) fixing all members of \(E\) satisfies
+\(R(gx,gy)\iff R(x,y)\). Let \(\fr Y\) be the structure with the points \(Y\) and the relations \(\Rel(Y)\). An isomorphism \(\fr Y\cong\fr{Y'}\) is a bijection of the points that carries \(\Rel(Y)\) onto \(\Rel(Y')\).
+
+\begin{proposition}\label{power}
+If \(a<b\le n\), and \(h(i)=0\) exactly when \(i\le b\), then \(\fr{\Ps(\Rec(a,V_h))}\cong\fr{\Rec(b,V_{h^-})}\).
+\end{proposition}
+\begin{proof}
+Let \(U\) and \(U'\) be the functions of the two lemmas. Let \(Z\) be the least set that contains every member of \(\Ps(\Rec(a,V_h))\) outside the range of \(U'\) and is closed under \(U'U\). The usual function, equal to \(U\) on \(Z\) and to the inverse of \(U'\) outside \(Z\), is a bijection. Since \(U\) and \(U'\) commute with \(G\), \(G\) maps \(Z\) to itself, and the
+bijection commutes with \(G\). It therefore carries a relation with support \(E\) to a relation with support \(E\).
+\end{proof}
+
+\section{Shifting the heights}\label{sec:shift}
+For standard \(b<c<d\) let
+\[\low_{bc}(i)=\begin{cases}0&i\le b\\1&b<i\le c\\2&c<i\end{cases}\qquad\qquad
+\high_{bcd}(i)=\begin{cases}0&i\le b\\1&b<i\le c\\2&c<i\le d\\3&d<i\end{cases}\]
+Then \(\high_{bcd}(i)=0\) exactly when \(i\le b\), and \((\high_{bcd})^-=\low_{cd}\).
+
+\begin{proposition}\label{shift}
+If \(b<c<d\), then \(\fr{\Rec(a,V_{\low_{bc}})}\cong\fr{\Rec(a,V_{\high_{bcd}})}\).
+\end{proposition}
+\begin{proof}
+Write \(\low=\low_{bc}\) and \(\high=\high_{bcd}\). They differ only on rays \(i>d\), where \(\low=2\) and \(\high=3\). Let \(R\) be the partial function on colours that leaves colours on rays \(\le d\) unchanged, sends \((i,t,o)\) to \((i,t+1,o)\) for \(i>d\) and \(t>0\), and is undefined for \(i>d\), \(t=0\).
+It is one-to-one, and \(c\) fits \(c'\) exactly when \(R(c)\) fits \(R(c')\). Apply Lemma~\ref{lift} to \(R\) and the empty function. We get a partial isomorphism \(\theta\) along \(R\). It is defined on all of \(V_{\low^-}\) and its range contains \(V_{\high^-}\). It carries \(V_\low\) onto \(V_\high\) and \(V_{\low^-}\) onto \(V_{\high^-}\).
+
+Moving the vertices of names by \(\theta\) gives a bijection from \(\Rec(a,V_\low)\) to \(\Rec(a,V_\high)\), which we also call \(\theta\). Let \(Q\in\Rel(\Rec(a,V_\low))\). We show that \(\theta Q\) has a finite support. Its inverse image is treated in the same way.
+
+\(Q\) is a set of pairs of records, and \(V_\low\) covers the set of pairs. By Lemma~\ref{least} \(E=\supp(Q)\) is finite and \(E\subseteq\Nb(V_\low)\subseteq V_{\low^-}\). So \(\theta\) is defined on \(E\). We claim that \(\theta[E]\) supports \(\theta Q\). Let \(g\in G\) fix all members of \(\theta[E]\), and let \(x,y\in\Rec(a,V_\low)\). Let \(L\) be a finite set containing \(E\) and the vertices of
+\(x\) and \(y\). For \(w\in L\) the vertex \(g(\theta(w))\) is in \(V_{\high^-}\), so \(\theta^{-1}(g(\theta(w)))\) exists. The function \(w\mapsto\theta^{-1}(g(\theta(w)))\) on \(L\) is a finite partial isomorphism that preserves colours. By Lemma~\ref{homog} it extends to some \(k\in G\). Then \(k\) fixes all members of \(E\), and \(\theta(kx)=g\,\theta(x)\),
+\(\theta(ky)=g\,\theta(y)\). Hence \(Q(x,y)\iff Q(kx,ky)\), which says that \(\theta Q\) holds for \(\theta(x),\theta(y)\) if and only if it holds for \(g\,\theta(x),g\,\theta(y)\).
+\end{proof}
+
+\section{Finite games}\label{sec:games}
+We now look at the sets of \(\M\) from outside, as ordinary sets. Let \(\mathfrak F\) be a structure with points and binary relations on them, such as \(\fr Y\). For a finite sequence of chosen points and chosen relations of \(\mathfrak F\) we define its \(k\)-round type by recursion on the standard number \(k\):
+\begin{itemize}
+\item the \(0\)-round type says which of the chosen points are equal, and which chosen relations hold between which chosen points;
+\item the \((k+1)\)-round type consists of the \(0\)-round type, the set of \(k\)-round types obtained by choosing one more point, and the set of \(k\)-round types obtained by choosing one more relation.
+\end{itemize}
+Let \(\tp_k(\mathfrak F)\) be the \(k\)-round type of the empty sequence. For fixed \(k\) there are only finitely many possible values. Isomorphic structures have the same types. (In Lean it is also allowed to choose a blank instead of a point, and \(4k\) rounds are used. This makes no difference to the argument.)
+
+\begin{lemma}\label{pigeon}
+For every finite set \(C\) there is a number \(N\) such that for every function \(\gamma\) from triples \(i<j<l\le N\) to \(C\) there are \(a<b<c<d\le N\) with \(\gamma(a,b,c)=\gamma(b,c,d)\).
+\end{lemma}
+\begin{proof}
+Let \(N\) be the number of sets of subsets of \(C\). For \(i<j\le N\) let \(H(i,j)=\{\gamma(i,j,l):j<l\le N\}\), and for \(i\le N\) let \(J(i)=\{H(i,j):i<j\le N\}\). There are \(N+1\) numbers \(i\le N\), so there are \(a<b\) with \(J(a)=J(b)\). Now \(H(a,b)\in J(a)=J(b)\), so \(H(a,b)=H(b,c)\) for some \(c>b\). Then \(\gamma(a,b,c)\in H(a,b)=H(b,c)\), so
+\(\gamma(a,b,c)=\gamma(b,c,d)\) for some \(d>c\).
+\end{proof}
+
+\begin{proposition}\label{compare}
+For every standard \(k\) there are a standard \(n\) and, for the graph of Section~\ref{sec:graph} with this \(n\), a set \(X=\Rec(a,V)\) such that \(\tp_k(\fr X)=\tp_k(\fr{\Ps(X)})\).
+\end{proposition}
+\begin{proof}
+Let \(n=N\) be the number of Lemma~\ref{pigeon} for the finite set of possible values of \(\tp_k\). Give the triple \(i<j<l\) the colour \(\tp_k(\fr{\Rec(i,V_{\low_{jl}})})\). We get \(a<b<c<d\le n\) with
+\[\tp_k(\fr{\Rec(a,V_{\low_{bc}})})=\tp_k(\fr{\Rec(b,V_{\low_{cd}})}).\]
+Let \(X=\Rec(a,V_\high)\) with \(\high=\high_{bcd}\). By Proposition~\ref{shift} \(\fr X\cong\fr{\Rec(a,V_{\low_{bc}})}\). By Proposition~\ref{power} with \(h=\high\), \(\fr{\Ps(X)}\cong\fr{\Rec(b,V_{\high^-})}=\fr{\Rec(b,V_{\low_{cd}})}\). So the two types are equal.
+\end{proof}
+
+\begin{lemma}\label{closure}
+Let \(X\) be as in Proposition~\ref{compare}, \(\mathcal B=\Ps(X)\), \(\mathcal R=\Rel(X)\) and \(\mathcal Q=\Rel(\mathcal B)\). Then:
+\begin{enumerate}[label=(\arabic*)]
+\item if \(a,b\in\mathcal B\) then \(\{x:\neg(x\in a\wedge x\in b)\}\in\mathcal B\);
+\item \(\{x\}\in\mathcal B\) for \(x\in X\);
+\item if \(r\in\mathcal R\) then \(\{x:r(x,x)\}\in\mathcal B\);
+\item for \(b\in\mathcal B\) there is \(r\in\mathcal R\) with \(r(x,x)\iff x\in b\) for all \(x\);
+\item if \(q\in\mathcal Q\) then \(\bigcup\{c:q(c,c)\}\in\mathcal B\);
+\item for \(q,q'\in\mathcal Q\) there is \(s\in\mathcal Q\) such that \(s(c,c)\) holds exactly when there are \(x,y,z\) and \(d,e\in\mathcal B\) with \(d=\{x,y\}\), \(e=\{y,z\}\), \(c=\{x,z\}\), \(q(d,d)\) and \(q'(e,e)\);
+\item there is \(q\in\mathcal Q\) with \(q(b,c)\iff b\cap c\ne\varnothing\);
+\item for \(r\in\mathcal R\) there is \(q\in\mathcal Q\) such that \(q(c,c)\) holds exactly when \(c=\{x,y\}\) for some \(x,y\) with \(r(x,y)\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Each set and relation is defined in \(\M\) by quantifiers over sets of \(\M\), so it exists in \(\M\). For (4), (6) and (8) take the relation ``\(x=y\) and \(x\) has the stated property''. If \(g\) fixes the supports of the given objects, it preserves the definition. So the union of these supports is a support of the new object. In (2) the set \(\{x\}\) has a finite support because \(V\) covers \(X\).
+\end{proof}
+
+\section{The bijection}\label{sec:limit}
+\begin{proposition}\label{limit}
+There are a countable set \(X\), a family \(B\) of subsets of \(X\), a set \(\mathcal R\) of relations on \(X\) and a set \(\mathcal Q\) of relations on \(B\) that satisfy (1)--(8) of Lemma~\ref{closure}, and a bijection \(f:X\to B\) such that
+\begin{itemize}
+\item for every \(r\in\mathcal R\) there is \(q\in\mathcal Q\) with \(r(x,y)\iff q(f(x),f(y))\) for all \(x,y\in X\);
+\item for every \(q\in\mathcal Q\) there is \(r\in\mathcal R\) with the same property.
+\end{itemize}
+\end{proposition}
+\begin{proof}
+Consider a language that speaks about points, subsets, relations on points, relations on subsets, and \emph{positions}. It can say that a position has level \(k\), for \(k=0,1,2,\dots\), and that a position matches one object with another. Let \(\Theta\) be the theory which says:
+\begin{itemize}
+\item two subsets with the same points are equal, and (1)--(8) hold;
+\item there is a position of level \(0\);
+\item a position matches points with subsets, and relations on points with relations on subsets. If it matches \(x\) with \(y\) and \(x'\) with \(y'\), where \(x,x'\) are points, then \(x=x'\iff y=y'\). If it also matches \(r\) with \(q\), then \(r(x,x')\iff q(y,y')\);
+\item for each \(k\): if \(p\) has level \(k\), and we are given any object of one of the four kinds, then there is a position of level \(k+1\) which contains all matches of \(p\) and matches the given object with some object.
+\end{itemize}
+\emph{Every finite part of \(\Theta\) is satisfiable.} A finite part speaks only about levels up to some \(k\). Take \(X\) from Proposition~\ref{compare} with enough rounds. A position is a pair of finite sequences, one from \(\fr X\) and one from \(\fr{\Ps(X)}\), which have the same type for some number of rounds. It has level \(i\) if this number of rounds is at least the total number minus
+\(i\). By the definition of types, the last item holds as long as rounds remain.
+
+So \(\Theta\) is consistent, and by the completeness theorem it has a countable model. Take an enumeration of all its objects. Start with a position of level \(0\). At each step go to a position of the next level or the one after it, so that the next object of the enumeration is matched, whichever side it is on. Each position contains the matches of the earlier ones. The union of all of them
+matches every point with exactly one subset and every subset with exactly one point. This is \(f\). It also matches every relation on each side with some relation on the other side, and matched relations agree along \(f\).
+\end{proof}
+
+\begin{theorem}[Step 1]\label{step1}
+Every model of \(\Mac\) gives a set \(X\), a family \(B\) of subsets of \(X\) and a solution \(f:X\to B\).
+\end{theorem}
+\begin{proof}
+Take \(X,B,\mathcal R,\mathcal Q,f\) from Proposition~\ref{limit}. Condition (i) of Definition~\ref{sol} is (1) and (2). We first show:
+\begin{enumerate}[label=(\Alph*)]
+\item for \(a\in B\) there is \(q\in\mathcal Q\) with \(q(f(x),f(x))\iff x\in a\). By (4) there is \(r\in\mathcal R\) with \(r(x,x)\iff x\in a\). Take \(q\) matched with \(r\).
+\item for \(q\in\mathcal Q\) the set \(\{x:q(f(x),f(x))\}\) is in \(B\). Take \(r\) matched with \(q\), and use (3).
+\end{enumerate}
+\emph{Clause U.} Let \(a\in B\) and take \(q\) from (A). Since every member of \(B\) is some \(f(x)\), \(\bigcup\{c:q(c,c)\}=\bigcup_{x\in a}f(x)\). It is in \(B\) by (5).
+
+\emph{Clause UC.} Let \(a,b\in B\), and take \(q\) for \(a\) and \(q'\) for \(b\) from (A). Take \(s\) from (6). Then \(s(f(c),f(c))\) holds exactly when \(f(c)=\{x,z\}\), \(f(r)=\{x,y\}\), \(f(s')=\{y,z\}\) for some \(r\in a\), \(s'\in b\) and some \(x,y,z\). By (B) the set of these \(c\) is in \(B\).
+
+\emph{Clause UIRS.} Take \(q\) from (7), and \(r\) matched with it. Then \(r(x,y)\iff f(x)\cap f(y)\neq\varnothing\). By (8) there is \(q'\in\mathcal Q\) such that \(q'(f(c),f(c))\) holds exactly when \(f(c)=\{x,y\}\) with \(r(x,y)\). By (B) the set of these \(c\) is in \(B\).
+\end{proof}
+
+\section{The six axioms}\label{sec:six}
+\begin{theorem}[Step 2]\label{step2}
+Let \(f:X\to B\) be a solution. Define \(x\in^*y\) to mean \(x\in f(y)\). Then \((X,\in^*)\) satisfies these six axioms:
+\begin{enumerate}[label=(\arabic*)]
+\item Extensionality;
+\item for \(a,b\) the set \(\{x:\neg(x\in a\wedge x\in b)\}\) exists;
+\item for \(a\) the set \(\{a\}\) exists;
+\item for \(a\) the set \(\bigcup a\) exists;
+\item for \(a,b\) the set \(a;b=\{\{x,z\}:\exists y\,(\{x,y\}\in a\wedge\{y,z\}\in b)\}\) exists;
+\item the set \(\Meet=\{\{x,y\}:x\cap y\neq\varnothing\}\) exists.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The set of \(\in^*\)-members of \(y\) is \(f(y)\). If \(y,y'\) have the same \(\in^*\)-members, then \(f(y)=f(y')\), so \(y=y'\). This is (1). Since \(f\) is onto \(B\), every member of \(B\) is the set of \(\in^*\)-members of some element of \(X\). Now apply Definition~\ref{sol} to the sets \(f(a),f(b)\). Condition (i) gives (2) and (3), clause U gives (4), clause UC gives (5) and clause UIRS gives (6).
+\end{proof}
+
+\section{All of NF}\label{sec:nf}
+\begin{theorem}[Step 3]\label{step3}
+Every structure satisfying the six axioms satisfies Comprehension for all stratified formulas with parameters.
+\end{theorem}
+\noindent This is the author's theorem on the short axiomatization of stratified comprehension. The proof below is the one checked in Lean. We work with the six axioms. Pairs are \emph{unordered}. Note that \(\{x,x\}=\{x\}\) also counts as a pair.
+
+\subsection{First sets}
+\lead{Boolean operations} \(-a=\{x:\neg(x\in a\wedge x\in a)\}\). From this and axiom (2) we get unions, intersections, differences, the universe \(V\) and \(\varnothing\). Also \(\{a,b\}=\{a\}\cup\{b\}\), and \(\Pairs=V;V\) is the set of all pairs.
+
+\lead{Power set} \(\{\{-a\}\};\Pairs\) is the set of all pairs \(\{-a,c\}\). Intersect it with \(\Meet\) and take the union. The result is the set of all \(c\) that meet \(-a\). Its complement is \(\Pow(a)\).
+
+\lead{Pairs with two members, and singletons} Let \(N\) be the set of pairs both of whose members are not in \(\Pairs\), and \(N'\) the set of pairs both of whose members are in \(\Pairs\). So \(N=\Pow(-\Pairs)\cap\Pairs\) and \(N'=\Pow(\Pairs)\cap\Pairs\). Put
+\[J=N\sm\Meet,\qquad K=(N;V)\cap(N';V)\cap\Meet,\qquad \Two=\Pairs\cap\textstyle\bigcup\bigl((J;K)\cap\Meet\bigr).\]
+\(J\) consists of the pairs \(\{m,n\}\) with \(m,n\notin\Pairs\) and \(m\cap n=\varnothing\). \(K\) consists of the pairs \(\{n,p\}\) with \(n\notin\Pairs\), \(p\in\Pairs\) and \(n\cap p\ne\varnothing\). So \(p\in\Two\) exactly when \(p\) is a pair that meets two disjoint sets \(m,n\notin\Pairs\). Such a \(p\) has two different members. Conversely let \(p=\{u,v\}\) with \(u\neq v\). The sets
+\(\varnothing,\{\varnothing\},\{\{\varnothing\}\},\dots\) are all different, so we can choose four different ones \(e_1,e_2,e_3,e_4\) among them, all different from \(u,v\). Then \(m=\{u,e_1,e_2\}\) and \(n=\{v,e_3,e_4\}\) are disjoint, have three members, and meet \(p\). So \(\Two\) is the set of pairs with exactly two members, and \(\Sing=\Pairs\sm\Two\) is the set of all singletons.
+
+\lead{Products} Let \(\s A=\Pow(A)\cap\Sing=\{\{a\}:a\in A\}\) and \(\Phi(A)=\s A;V=\{\{a,c\}:a\in A\}\). Then
+\[A\otimes B:=\bigl(\Phi(A)\cap\Phi(B)\bigr)\sm\bigl(\Phi(A\cap B)\cap\Phi(-(A\cup B))\bigr)=\{\{a,b\}:a\in A,\ b\in B\}.\]
+Indeed, a pair with a member in \(A\) and a member in \(B\) that is not of this form must be \(\{a,c\}\) with \(a\in A\cap B\) and \(c\notin A\cup B\), and these are exactly the pairs that are removed.
+
+\lead{Lifting a set of pairs} \(\E=(\Sing\otimes V)\cap\Meet\) is the set of pairs \(\{\{a\},x\}\) with \(a\in x\). For any set \(Q\) let \(\E_Q=\E\cap(\Sing\otimes(Q\cap\Two))\) and
+\[Q^{\uparrow}=\s(Q\cap\Sing)\ \cup\ \bigl((\E_Q;\E_Q)\cap(\Sing\otimes\Sing)\cap\Two\bigr)=\{\{\{a\},\{b\}\}:\{a,b\}\in Q\}.\]
+In the second part the middle object must be a two-member set \(q\in Q\), and the ends are singletons of two different members of \(q\). The first part takes care of \(a=b\).
+
+\subsection{Tuples}
+Write \(\s^0a=a\) and \(\s^{m+1}a=\{\s^ma\}\). Also \(\s^mA=\{\s^ma:a\in A\}\), which exists. Let \(\varphi\) be a stratified formula. Rename its bound variables so that all its variables are different, and call them \(x_0,\dots,x_{k+1}\), adding unused ones if there are fewer than two. Fix types of the variables, let \(N\) be the largest, and let \(h_i=N-{}\)type of \(x_i\). So
+\[x_i=x_j\text{ occurs in }\varphi\Rightarrow h_i=h_j,\qquad\qquad x_i\in x_j\text{ occurs in }\varphi\Rightarrow h_i=h_j+1.\]
+
+\lead{Marked values} Let \(c_0=\varnothing\), \(c_{i+1}=\{c_i\}\), and let \(m_i=\{\varnothing,c_{i+1}\}\). The \(m_i\) are different sets with two members. The marked value of \(a\) in place \(i\) is
+\[\q{i,a}=\{m_i,\s^{h_i+1}a\}.\]
+It has two members, of which only \(\s^{h_i+1}a\) is a singleton, so it determines \(i\) and \(a\). The set of all \(\q{i,a}\) is \(M_i=\{m_i\}\otimes\s^{h_i+1}V\).
+
+\lead{Tuples} For values \(x=(x_0,\dots,x_{k+1})\) let
+\[\tau_0(x)=\{\q{0,x_0},\q{1,x_1}\},\qquad \tau_{l+1}(x)=\{\tau_l(x),\ \s^{l+1}\q{l+2,x_{l+2}}\}.\]
+Each \(\tau_l(x)\) has two members, so it is not a singleton. This is why the two members of \(\tau_{l+1}(x)\) cannot be confused. The set \(\Tup_l\) of all tuples \(\tau_l(x)\) is given by \(\Tup_0=M_0\otimes M_1\) and \(\Tup_{l+1}=\Tup_l\otimes\s^{l+1}M_{l+2}\).
+
+\lead{Projections} For \(i\le l+1\) there is a set \(\Pro_{l,i}\) of pairs such that, for every \(x\) and every \(y\),
+\[\{\tau_l(x),y\}\in\Pro_{l,i}\iff y=\s^{l+1}\q{i,x_i}.\]
+Take
+\begin{align*}
+\Pro_{0,i}&=(\Tup_0\otimes\s M_i)\cap\Meet,\\
+\Pro_{l+1,l+2}&=(\Tup_{l+1}\otimes\s^{l+2}M_{l+2})\cap\Meet,\\
+\Pro_{l+1,i}&=\bigl((\Tup_{l+1}\otimes\s\Tup_l)\cap\Meet\bigr);\,(\Pro_{l,i})^{\uparrow}\qquad(i\le l+1).
+\end{align*}
+In the first two lines a singleton meets the tuple exactly when its member is a member of the tuple. In the third line the first factor consists of the pairs \(\{\tau_{l+1}(x),\{\tau_l(x)\}\}\), and the second of the pairs \(\{\{\tau_l(x)\},\{\s^{l+1}\q{i,x_i}\}\}\), as far as pairs containing \(\{\tau_l(x)\}\) are concerned. The composition cannot go the wrong way round, since \(\tau_{l+1}(x)\) is not a singleton.
+It follows that \(\tau_l(x)\) determines \(x_0,\dots,x_{l+1}\).
+
+\subsection{Formulas}
+From now on write \(\tau=\tau_k\), \(\Tup=\Tup_k\), \(\Pro_i=\Pro_{k,i}\). For every subformula \(\psi\) we find the set
+\[[\psi]=\{\tau(x):\psi(x_0,\dots,x_{k+1})\}.\]
+
+\lead{Relations for the atomic formulas} If \(h_i=h_j\), let \(R_{=}=(M_i\otimes M_j)\cap\Meet\). For \(i\neq j\), \(\q{i,a}\) and \(\q{j,b}\) meet exactly when \(\s^{h_i+1}a=\s^{h_j+1}b\), that is, \(a=b\). For \(i=j\) we need only the pair \(\{\q{i,a},\q{i,a}\}\), which is in \(R_=\).
+
+If \(h_i=h_j+1\), then \(i\neq j\). Lifting \(\E\) \(h_j\) times gives the set \(\E'\) of pairs \(\{\s^{h_i}a,\s^{h_j}b\}\) with \(a\in b\). Let \(D_i=(M_i\otimes\s^{h_i+2}V)\cap\Meet\), which is the set of pairs \(\{\q{i,a},\s^{h_i+2}a\}\). Put
+\[R_{\in}=\bigl((D_i;\E'^{\,\uparrow\uparrow});D_j\bigr)\cap(M_i\otimes M_j).\]
+Then \(\{\q{i,a},\q{j,b}\}\in R_\in\iff a\in b\).
+
+\lead{Atomic formulas} Let \(\psi\) be \(x_i=x_j\) or \(x_i\in x_j\), and let \(R\) be the corresponding relation. Lift \(R\) \(k+1\) times to \(R'\). Then
+\[[\psi]=\Tup\cap\textstyle\bigcup\bigl(((\Pro_i;R');\Pro_j)\cap\Sing\bigr).\]
+A singleton in this composition whose member is a tuple \(\tau(x)\) comes from going from \(\tau(x)\) to \(\s^{k+1}\q{i,x_i}\), then by \(R'\) to \(\s^{k+1}\q{j,x_j}\), and back to \(\tau(x)\).
+
+\lead{Negation and conjunction} \([\neg\psi]=\Tup\sm[\psi]\) and \([\psi\wedge\chi]=[\psi]\cap[\chi]\).
+
+\lead{Quantifier} \((\Pro_j;\Pro_j)\cap(\Tup\otimes\Tup)\) is the set of pairs \(\{\tau(x),\tau(y)\}\) with \(x_j=y_j\). Let \(A_i\) be the intersection of \(\Tup\otimes\Tup\) with these sets for all \(j\ne i\). It is the set of pairs of tuples that agree in every place except possibly \(i\). For any set \(S\) of tuples let
+\[C_i(S)=\Tup\cap\textstyle\bigcup\bigl(A_i\cap(S\otimes\Tup)\bigr).\]
+This is the set of all tuples that agree with some member of \(S\) in every place except possibly \(i\). So \([\exists x_i\,\psi]=C_i([\psi])\).
+
+\subsection{Comprehension}
+Let \(x_i\) be the variable for the members of the desired set, and let \(p\) be a tuple of values for the other free variables, with arbitrary values elsewhere. The set
+\[S=[\varphi]\cap C_i(\{\tau(p)\})\]
+consists of the tuples \(\tau(x)\) with \(\varphi(x)\) and \(x_j=p_j\) for \(j\ne i\). We extract the values of \(x_i\):
+\begin{enumerate}[label=(\alph*)]
+\item \(\s^{k+1}M_i\cap\bigcup\bigl(\Pro_i\cap(S\otimes\s^{k+1}M_i)\bigr)\) is the set of all \(\s^{k+1}\q{i,a}\) such that \(\varphi\) holds for \(a\). The tuples in the union are removed by the first intersection, because they are not singletons.
+\item Taking the union \(k+1\) times gives the set of all \(\q{i,a}\) with this property.
+\item One more union gives the sets \(\s^{h_i+1}a\), and also \(m_i\). Remove \(m_i\).
+\item Taking the union \(h_i+1\) times gives \(\{a:\varphi(a)\}\).
+\end{enumerate}
+This proves Theorem~\ref{step3}, and with it Theorem~\ref{main}.\hfill\(\square\)
+
+\section{What Lean has checked}\label{sec:lean}
+The file \lean{MacToNF.lean} contains the three steps and the conclusion, each as a theorem without any extra hypothesis:
+
+\begin{center}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}\toprule
+Here & Theorem in Lean & Statement\\\midrule
+Theorem \ref{step1} & \lean{MacToNF.mac\_to\_bijection} & every model of \(\Mac\) gives a solution\\
+Theorem \ref{step2} & \lean{MacToNF.bijection\_to\_six} & a solution gives the six axioms\\
+Theorem \ref{step3} & \lean{MacToNF.six\_to\_nf} & the six axioms give all of \(\NF\)\\
+Steps 1--3 & \lean{MacToNF.model} & every model of \(\Mac\) gives a model of \(\NF\)\\
+Theorem \ref{main} & \lean{MacToNF.consistency} & \(\Con(\Mac)\Rightarrow\Con(\NF)\)\\\bottomrule
+\end{tabular}\end{center}
+
+\noindent The other numbered statements are found here. Files without a folder are in \lean{ExactMac/Internal}.
+
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{.44\textwidth}>{\raggedright\arraybackslash}p{.32\textwidth}@{}}\toprule
+Here & Name in Lean & File\\\midrule\endhead
+Definition \ref{sol} & \lean{Solution} & \lean{ExactMac/Solution.lean}\\
+Section \ref{sec:inside} & \lean{ind}, \lean{iterate}, \lean{Finite}, \lean{Finite.numbers}, \lean{Finite.choice} & \lean{World.lean}, \lean{Numbers.lean}\\
+Lemma \ref{codes} & \lean{rich\_T}, \lean{rich\_pow}, \lean{levels}, \lean{family} & \lean{Tower.lean}\\
+Lemma \ref{graph} & \lean{Graph}, \lean{exists\_graph} & \lean{Graph.lean}\\
+Lemma \ref{fresh} & \lean{fresh} & \lean{Extend.lean}\\
+Lemma \ref{lift} & \lean{adv\_inv}, \lean{lift} & \lean{Extend.lean}, \lean{Lift.lean}\\
+Lemma \ref{homog} & \lean{homogeneous}, \lean{move} & \lean{Lift.lean}, \lean{Support.lean}\\
+Lemma \ref{delete} & \lean{delete}, \lean{delete\_far} & \lean{Support.lean}\\
+Lemma \ref{least} & \lean{lsup\_spec}, \lean{lsup\_push}, \lean{lsup\_near} & \lean{Support.lean}\\
+Lemma \ref{upper} & \lean{pic}, \lean{pic\_eq}, \lean{upper} & \lean{Upper.lean}\\
+Lemma \ref{lower} & \lean{isolate}, \lean{lower} & \lean{Lower.lean}\\
+Proposition \ref{power} & \lean{cantor\_bernstein}, \lean{equi}, \lean{power}, \lean{power\_step} & \lean{Record.lean}, \lean{Frames.lean}, \lean{Tail.lean}, \lean{Comparison.lean}\\
+Proposition \ref{shift} & \lean{shift\_transport}, \lean{slide\_step} & \lean{Tail.lean}, \lean{Comparison.lean}\\
+Lemma \ref{pigeon} & \lean{finite\_triples} & \lean{Comparison.lean}\\
+Proposition \ref{compare} & \lean{comparisons} & \lean{Comparison.lean}\\
+Lemma \ref{closure} & \lean{sorted} & \lean{Frames.lean}\\
+Proposition \ref{limit} & \lean{limit}, \lean{play} & \lean{ExactMac/GraphLimit.lean}, \lean{ExactMac/GraphRead.lean}\\
+Theorem \ref{step1} & \lean{solution\_of\_map} & \lean{ExactMac/GraphRead.lean}\\
+Section \ref{sec:nf} & \lean{mem\_fregeTwo}, \lean{mem\_uLift}, \lean{mem\_projAux}, \lean{compile\_correct}, \lean{mem\_comprehension} & \lean{FiveAxiomDirectBasisNE.lean} and the files \lean{Direct*.lean}\\
+\bottomrule
+\end{longtable}}
+
+\noindent
+\lead{Axioms} The proof uses only the three usual axioms of Lean (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}). It contains no \lean{sorry}. It was checked by Lean's own kernel and by a second, independent checker. The use of choice in Lean is outside the model \(\M\). Inside \(\M\) no choice is assumed.
+
+\lead{What is not claimed} The theorem checked in Lean is the implication \(\Con(\Mac)\Rightarrow\Con(\NF)\). Lean has not checked that this implication is provable in \(\mathsf{PA}\). This proof uses models and the completeness theorem.
+\end{document}

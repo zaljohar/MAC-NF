@@ -1,0 +1,424 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,lmodern,microtype,enumitem,booktabs,array,longtable}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[hidelinks,pdftitle={From NF to Mac}]{hyperref}
+\newcommand{\NF}{\mathsf{NF}}\newcommand{\Mac}{\mathsf{Mac}}\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\M}{\mathcal M}\newcommand{\Pow}{\mathcal P}\newcommand{\N}{N}\renewcommand{\L}{\mathcal L}
+\newcommand{\s}{\iota}\newcommand{\sm}{\smallsetminus}\newcommand{\up}{^{+}}
+\newcommand{\bits}{\operatorname{bits}}\newcommand{\size}[1]{[#1]}
+\newcommand{\lean}[1]{\texttt{#1}}
+\theoremstyle{plain}\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\title{From NF to Mac}
+\author{Draft for the paper of Zuhair Al-Johar\\ \small The written form of the proof checked in Lean (\texttt{NFToMac.lean})}\date{}
+\begin{document}\maketitle\sloppy
+\begin{abstract}\noindent
+We prove that if \(\NF\) is consistent then \(\Mac\) is consistent. Inside a model of \(\NF\) we find the natural numbers \(\N\). We read numbers as sets by their binary digits,
+and join \(\N,\Pow(\N),\Pow(\Pow(\N)),\dots\) into one structure. This structure is a model of \(\Mac\), including Rank.
+Every numbered statement below is a theorem checked in Lean, or a part of one, and the proofs follow the Lean proofs step by step. Section~\ref{sec:lean} says which is which.
+Together with the first paper, \emph{From Mac to NF}, this gives that \(\Mac\) and \(\NF\) are equiconsistent.
+\end{abstract}
+
+\section{The statement and the plan}\label{sec:plan}
+\(\NF\) has Extensionality, and Comprehension for every stratified formula, with parameters.
+\(\Mac\) has Extensionality, Empty Set, Pairing, Union, Power Set, Infinity, Foundation for sets, Transitive Containment, Separation for bounded formulas with
+parameters, and Rank. Choice is not an axiom. A theory is consistent when no contradiction can be derived from it.
+
+\begin{theorem}\label{main}
+If \(\NF\) is consistent, then \(\Mac\) is consistent.
+\end{theorem}
+
+\noindent The proof works inside one arbitrary model \(\M\) of \(\NF\).
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item The six axioms of \(\NF\) hold in \(\M\) (Section~\ref{sec:inside}).
+\item The universe of \(\M\) is not finite (Theorem~\ref{infinite}).
+\item So \(\M\) has a set \(\N\) of numbers, with \(0\), successor and induction (Theorem~\ref{numbers}).
+\item The levels \(\N,\Pow(\N),\Pow(\Pow(\N)),\dots\) are joined into one structure \(\L\) (Section~\ref{sec:levels}).
+\item Every axiom of \(\Mac\) holds in \(\L\) (Theorem~\ref{all}).
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{main} from the five steps]
+Let \(\NF\) be consistent. By the completeness theorem it has a model \(\M\). By the five steps \(\Mac\) has the model \(\L\). So \(\Mac\) is consistent.
+\end{proof}
+
+\noindent No model of \(\Mac\) is assumed anywhere. The proof uses neither the Axiom of Counting nor any form of choice for the sets of \(\M\).
+
+\section{Working inside a model of NF}\label{sec:inside}
+Fix a model \(\M\) of \(\NF\), with universe \(V\). The following six axioms are true in it, because the last five are cases of stratified Comprehension.
+\begin{enumerate}[label=(\arabic*)]
+\item Extensionality.
+\item \(\{x:\neg(x\in a\wedge x\in b)\}\) exists.
+\item \(\{a\}\) exists.
+\item \(\bigcup a\) exists.
+\item The set of all pairs \(\{x,z\}\) such that, for some \(y\), \(\{x,y\}\in a\) and \(\{y,z\}\in b\), exists.
+\item The set of all pairs \(\{x,y\}\) with \(x\cap y\neq\varnothing\) exists.
+\end{enumerate}
+Conversely, these six axioms give Comprehension for every stratified formula with parameters. This was proved in Section~12 of the first paper.
+In Lean the construction below starts from the six axioms and uses that result each time a set is formed. Here we simply use stratified Comprehension.
+
+\lead{Levels and internal properties} We give each set \(A\) under discussion a \emph{level}: the type that its members receive in stratified formulas.
+If \(A\) has level \(l\), then \(\Pow(A)\), the set of all subsets of \(A\) in \(\M\), has level \(l+1\).
+A property of members of \(A\) is \emph{internal} if some set of \(\M\) contains exactly the members of \(A\) with this property.
+
+\lead{Pairs} Let \(\s x=\{x\}\), and let \(\s^p\) be its \(p\)-fold repetition. If \(x\) has type \(l\) and \(y\) has type \(k\), choose the least \(p,q\) with \(l+p=k+q\), and let
+\[(x,y)=\{\{\s^px\},\{\s^px,\s^qy\}\}.\]
+So pairs of objects of different types can be formed, and the formula defining them is stratified. For given levels it determines \(x\) and \(y\). In this way \(A\times B\) is again a set with a level.
+A function \(f:A\to B\) is internal if the property \(f(x)=y\) of the pair \((x,y)\) is internal.
+
+\begin{lemma}\label{rules}
+Internal properties are closed under ``and'', ``or'', ``not'', ``implies'', and quantifiers over a set with a level.
+Equality on \(A\) and membership between \(A\) and \(\Pow(A)\) are internal. Internal functions can be composed, paired, and put into internal properties.
+If \(P(x,a)\) is internal, then \(x\mapsto\{a\in A:P(x,a)\}\) is an internal function into \(\Pow(A)\).
+\end{lemma}
+\begin{proof}
+Each rule is one case of stratified Comprehension, with the given sets as parameters.
+\end{proof}
+
+\noindent From now on, all properties and functions are internal, unless we say otherwise. They are built with these rules.
+
+\lead{Finite sets} A set \(s\subseteq A\) is \emph{finite} if it belongs to every family of subsets of \(A\) that contains \(\varnothing\) and is closed under adding one element.
+So an internal property of finite sets can be proved by adding elements one at a time.
+
+\lead{Sizes} Let \(a\) and \(b\) be sets, possibly of different levels. Write \(a\le b\) if there is an internal one-to-one function from \(a\) into \(b\), \(a<b\) if there is one that omits some member of \(b\),
+and \(a\sim b\) if there is one onto \(b\).
+
+\lead{A warning} When the levels differ, these relations use the raised pairs above. For example, if the members of \(b\) are one type higher than those of \(a\), then \(a\sim b\) means that
+\(\{\{x\}:x\in a\}\) and \(b\) have the same size in the usual sense. So \(a\sim\{\{x\}:x\in a\}\) is always true here. It does not say that these two sets have the same size
+when their members are given the same type, which can be false in \(\NF\).
+
+\begin{lemma}\label{sizes}
+\begin{enumerate}[label=(\alph*)]
+\item Subsets and images of finite sets are finite. The union of two finite sets is finite. The power set of a finite set is finite.
+\item If \(s\) is finite and \(x\notin s\), then \(s\cup\{x\}\not\le s\). So \(s\not<s\).
+\item If \(a\) is finite, then for every \(b\) either \(a\le b\) or \(b<a\).
+\item \(a<\Pow(a)\). If \(a<b\), then \(\Pow(a)<\Pow(b)\). If \(a\sim b\), then \(\Pow(a)\sim\Pow(b)\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Add elements one at a time. For power sets, \(\Pow(s\cup\{x\})\) is the union of \(\Pow(s)\) and its image under \(t\mapsto t\cup\{x\}\).
+
+(b) By induction on \(s\). Suppose \(r\) sends \(s\cup\{y\}\cup\{x\}\) one-to-one into \(s\cup\{y\}\), where \(y\notin s\). For \(u\in s\cup\{x\}\) take \(r(u)\) if \(r(u)\ne y\), and \(r(y)\) if \(r(u)=y\).
+This sends \(s\cup\{x\}\) one-to-one into \(s\), against the hypothesis for \(s\). For the second part, if \(s<s\) by a function omitting \(z\), then \(s\le s\sm\{z\}\), which is impossible.
+
+(c) By induction on \(a\). Suppose \(x\notin a\). If \(b<a\), then \(b<a\cup\{x\}\). If \(a\le b\) by a function onto \(b\), then \(b\le a<a\cup\{x\}\). If the function is not onto \(b\), send \(x\) to an omitted member of \(b\). Then \(a\cup\{x\}\le b\).
+
+(d) The function \(x\mapsto\{x\}\) from \(a\) into \(\Pow(a)\) omits \(\varnothing\). If \(r\) sends \(a\) one-to-one into \(b\), then \(s\mapsto r[s]\) sends \(\Pow(a)\) one-to-one into \(\Pow(b)\).
+If \(r\) omits \(z\), the new function omits \(\{z\}\). If \(r\) is onto, so is the new function.
+\end{proof}
+
+\section{The universe is not finite}\label{sec:infinite}
+This is a case of Specker's theorem. The idea is as follows. Suppose \(V\) is finite. Start with \(\varnothing\) and take power sets as long as the result still fits into \(V\).
+One type higher, the same process makes exactly one more step. But by the symmetry of types the number of steps cannot change from even to odd.
+
+\medskip\noindent Give \(V\) level \(0\). For \(a\subseteq V\) we look for \(b\subseteq V\) with \(b\sim\Pow(a)\). Then \(a<b\), by Lemma~\ref{sizes}(d).
+We call \(a\) \emph{last} if there is no such \(b\).
+
+\begin{definition}
+A family \(Z\) of subsets of \(V\) is \emph{good} if every last set is in \(Z\) and, whenever \(b\sim\Pow(a)\), we have \(a\in Z\) if and only if \(b\notin Z\).
+\end{definition}
+
+\noindent So \(Z\) should contain \(a\) exactly when the number of steps from \(a\) to a last set is even.
+
+\begin{lemma}\label{nogrowth}
+Let \(V\) be finite. Let \(D\) be an internal property of subsets of \(V\) such that for each \(a\) with \(D(a)\) there is \(b\) with \(D(b)\) and \(a<b\). Then \(D(a)\) holds for no \(a\).
+\end{lemma}
+\begin{proof}
+Suppose \(D(a)\). By induction on the finite set \(s\subseteq V\) there is \(b\) with \(D(b)\) and \(s\le b\). Indeed, if \(s\le b\) and \(b<b'\), then \(s<b'\), so \(s\cup\{x\}\le b'\).
+For \(s=V\) we get \(V\le b<b'\le V\), against Lemma~\ref{sizes}(b).
+\end{proof}
+
+\begin{lemma}\label{good}
+If \(V\) is finite, there is exactly one good family.
+\end{lemma}
+\begin{proof}
+\emph{At most one.} Let \(Z,Z'\) be good and let \(D(a)\) say that they differ at \(a\). Then \(a\) is not last. So there is \(b\sim\Pow(a)\). They also differ at \(b\), and \(a<b\). By Lemma~\ref{nogrowth} they differ nowhere.
+
+\emph{At least one.} Call a pair \((Z_0,Z_1)\) of families \emph{closed} if every last set is in \(Z_0\) and, whenever \(b\sim\Pow(a)\), \(b\in Z_0\) implies \(a\in Z_1\) and \(b\in Z_1\) implies \(a\in Z_0\).
+Call \(a\) \emph{even} if \(a\in Z_0\) for every closed pair, and \emph{odd} if \(a\in Z_1\) for every closed pair. Since the even sets and the odd sets are given by the least closed pair:
+\begin{itemize}
+\item every last set is even; if \(b\sim\Pow(a)\), then \(a\) is odd when \(b\) is even, and \(a\) is even when \(b\) is odd;
+\item an even set \(a\) is last, or there is an odd \(b\sim\Pow(a)\); for an odd set \(a\) there is an even \(b\sim\Pow(a)\).
+\end{itemize}
+No \(a\) is both even and odd. Indeed, let \(a\) be both. There is an even \(b\sim\Pow(a)\), so \(a\) is not last, and there is an odd \(b'\sim\Pow(a)\). Since \(b\sim b'\), \(b\) is odd too. So \(b\) is both, and \(a<b\). Use Lemma~\ref{nogrowth}.
+
+No \(a\) is neither. If \(a\) is neither, it is not last, so there is \(b\sim\Pow(a)\), and \(b\) is neither, with \(a<b\). Use Lemma~\ref{nogrowth} again.
+
+So the family of all even sets is good.
+\end{proof}
+
+\begin{theorem}\label{infinite}
+\(V\) is not finite.
+\end{theorem}
+\begin{proof}
+Suppose \(V\) is finite, and let \(Z\) be the good family.
+
+\lead{The same universe one type higher} Let \(V\up\) be \(V\) with level \(1\). Everything said about \(V\) is also true of \(V\up\), since only differences of types occur in the definitions. In fact it is the same statement about \(\M\).
+So there is a good family \(Z'\) of subsets of \(V\up\) with
+\[\varnothing\in Z'\iff\varnothing\in Z.\tag{1}\]
+Every object of \(\M\) is a set, so the members of \(\Pow(V)\) are exactly the objects of \(V\up\). For a family \(s\) of subsets of \(V\) let \(s\up\) be the same family as a subset of \(V\up\). Then \(s\sim s\up\).
+For \(a\subseteq V\) let \(a^*=\{\{x\}:x\in a\}\up\). Then \(a\sim a^*\), and \(\varnothing^*=\varnothing\).
+
+\lead{Last sets} If \(a\subseteq V\) is last, then \(\Pow(a)\up\) is last in \(V\up\). Suppose not. Then there is \(d\subseteq V\up\) with \(d\sim\Pow(\Pow(a)\up)\).
+The set \(\Pow(a)\) is finite, so \(\Pow(a)\le V\) or \(V<\Pow(a)\). The first would give a set \(b\subseteq V\) with \(b\sim\Pow(a)\), but \(a\) is last. So \(V<\Pow(a)\sim\Pow(a)\up\), and
+\[\Pow(V)<\Pow(\Pow(a)\up)\sim d\le V\up\sim\Pow(V).\]
+This is impossible, because \(\Pow(V)\) is finite.
+
+\lead{One more step} Let \(Z_1=\{a\subseteq V:a^*\notin Z'\}\). We show that \(Z_1\) is good.
+\begin{itemize}
+\item If \(a\) is last, then \(\Pow(a)\up\) is last, so it is in \(Z'\). Since \(\Pow(a)\up\sim\Pow(a^*)\), we get \(a^*\notin Z'\). So \(a\in Z_1\).
+\item If \(b\sim\Pow(a)\), then \(b^*\sim\Pow(a^*)\). So \(a^*\in Z'\) if and only if \(b^*\notin Z'\). So \(a\in Z_1\) if and only if \(b\notin Z_1\).
+\end{itemize}
+By Lemma~\ref{good}, \(Z_1=Z\). So \(\varnothing\in Z\) if and only if \(\varnothing=\varnothing^*\notin Z'\). This contradicts (1).
+\end{proof}
+
+\section{The numbers}\label{sec:numbers}
+For a finite \(a\subseteq V\) let \(\size a\) be the set of all \(b\subseteq V\) with \(a\sim b\). Let
+\[\N=\{\size a:a\subseteq V\text{ finite}\},\qquad 0=\size\varnothing,\qquad \size a+1=\size{a\cup\{x\}}\ \text{ where }x\notin a.\]
+
+\begin{theorem}\label{numbers}
+The function \(n\mapsto n+1\) is a well defined internal function from \(\N\) to \(\N\). It is one-to-one, and \(n+1\ne0\). Every internal property that holds for \(0\), and for \(n+1\) whenever it holds for \(n\), holds for all \(n\in\N\).
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{infinite} every finite \(a\) omits some \(x\in V\). If \(a\sim a'\), \(x\notin a\) and \(x'\notin a'\), then \(a\cup\{x\}\sim a'\cup\{x'\}\). So successor is well defined.
+A nonempty set is not \(\sim\varnothing\), so \(n+1\ne0\).
+
+\emph{One-to-one.} Let \(a\cup\{x\}\sim b\cup\{y\}\), with \(x\notin a\) and \(y\notin b\). If \(a<b\), then \(a\cup\{x\}\le b\), so \(b\cup\{y\}\le b\), against Lemma~\ref{sizes}(b). For the same reason \(b<a\) is impossible.
+By Lemma~\ref{sizes}(c), \(a\le b\). The function must be onto \(b\), since \(a\not<b\). So \(a\sim b\).
+
+\emph{Induction.} Given such a property \(P\), prove \(P(\size a)\) for all finite \(a\) by adding elements one at a time.
+\end{proof}
+
+\noindent The members of \(\N\) may be nonstandard. An ordinary natural number is called \emph{standard}. The indices \(i,k,l\) of levels below are always standard.
+
+\lead{Recursion} If \(b\in B\) and \(f:B\to B\) is internal, there is an internal \(g:\N\to B\) with \(g(0)=b\) and \(g(n+1)=f(g(n))\). Its graph is the least relation that contains \((0,b)\) and contains
+\((n+1,f(c))\) whenever it contains \((n,c)\). By induction there is exactly one value for each \(n\).
+
+\lead{Order} Let \(m\le n\) if \(n\) is in every set that contains \(m\) and is closed under successor, and \(m<n\) if \(m+1\le n\). By induction this is a linear order with least element \(0\), and \(m<n+1\) if and only if \(m\le n\).
+Every nonempty internal set of numbers has a least member, and every nonempty bounded one has a greatest member.
+
+\section{Numbers as sets}\label{sec:bits}
+We now read a number as a set of numbers, by its binary digits. For \(s\subseteq\N\) such that some number is not in \(s\), let \(x\) be the least number not in \(s\), and
+\[\operatorname{inc}(s)=\{x\}\cup\{z\in s:z>x\}.\]
+This is adding one in binary. By recursion let \(\bits(0)=\varnothing\) and \(\bits(n+1)=\operatorname{inc}(\bits(n))\).
+
+\begin{lemma}\label{bits}
+\begin{enumerate}[label=(\alph*)]
+\item If \(u\in\bits(n)\), then \(u<n\).
+\item If \(\bits(m)=\bits(n)\), then \(m=n\).
+\item If \(\bits(m)\subseteq\bits(n)\), then \(m\le n\).
+\item Every bounded set of numbers is \(\bits(n)\) for some \(n\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) By induction. Let \(x\) be the least number not in \(\bits(n)\). By the hypothesis for \(n\), \(n\notin\bits(n)\), so \(x\le n\). So every member of \(\bits(n+1)\) is at most \(n\).
+
+(b), (c) Write \(s\lhd t\) if there is \(x\in t\sm s\) such that \(s\) and \(t\) have the same members above \(x\). No \(s\lhd s\), and the relation is transitive. Clearly \(\bits(n)\lhd\bits(n+1)\). So \(m<n\) implies \(\bits(m)\lhd\bits(n)\), by induction.
+This gives (b). For (c), if \(n<m\), then \(\bits(n)\lhd\bits(m)\), so some \(x\) is in \(\bits(m)\) and not in \(\bits(n)\).
+
+(d) We prove the following by induction on \(k\). \emph{If \(\bits(n)\) has no member below \(k\), and \(t\) has the same members as \(\bits(n)\) from \(k\) on, then \(t=\bits(m)\) for some \(m\).}
+For \(k=0\) take \(m=n\). Suppose it is true for \(k\), and let \(n,t\) be as described for \(k+1\).
+If \(k\notin t\), then \(t\) and \(\bits(n)\) have the same members from \(k\) on, and we use the hypothesis for \(k\).
+If \(k\in t\), the hypothesis for \(k\) gives \(p\) with \(\bits(p)=\bits(n)\cup\{u:u<k\}\). The least number not in this set is \(k\). So \(\bits(p+1)=\{k\}\cup\bits(n)\). It has no member below \(k\) and the same members as \(t\) from \(k\) on.
+The hypothesis for \(k\), used with \(p+1\) in place of \(n\), gives \(m\).
+Now if all members of \(t\) are below \(k\), use this with \(n=0\).
+\end{proof}
+
+\section{Joining the levels}\label{sec:levels}
+For standard \(i\) let
+\[D_0=\N,\qquad D_{i+1}=\Pow(D_i),\qquad e_0=\bits:D_0\to D_1,\qquad e_{i+1}(s)=\{e_i(x):x\in s\}.\]
+Each \(e_i:D_i\to D_{i+1}\) is internal and one-to-one. For \(e_0\) this is Lemma~\ref{bits}(b). If \(e_i\) is one-to-one, so is \(e_{i+1}\).
+The sequence of all the \(D_i\) together is not claimed to be a set of \(\M\).
+
+We regard \(x\in D_i\) and \(e_i(x)\in D_{i+1}\) as the same thing. Precisely, let \(\L\) be the limit of
+\[D_0\xrightarrow{\,e_0\,}D_1\xrightarrow{\,e_1\,}D_2\xrightarrow{\,e_2\,}\cdots,\]
+with the one-to-one functions \(j_i:D_i\to\L\), so that \(j_{i+1}(e_i(x))=j_i(x)\). Every element of \(\L\) is in the range of \(j_i\) for all sufficiently large \(i\). We say that the elements \(j_i(x)\) are \emph{from level} \(i\).
+Define membership in \(\L\) by
+\[a\in_{\L}b\iff\text{for some }i,\ B\in D_{i+1}\text{ and }x\in B:\quad b=j_{i+1}(B)\ \text{ and }\ a=j_i(x).\]
+
+\begin{lemma}\label{members}
+\begin{enumerate}[label=(\alph*)]
+\item If \(B\in D_{i+1}\), the members of \(j_{i+1}(B)\) are exactly the \(j_i(x)\) with \(x\in B\).
+\item If \(y\in D_i\), the members of \(j_i(y)\) are exactly the \(j_i(x)\) with \(x\in e_i(y)\).
+\item For \(b\in\L\) and every \(i\), the set \(\{x\in D_i:j_i(x)\in_{\L}b\}\) is internal. We call it the \emph{trace} of \(b\) on level \(i\).
+\item Extensionality holds in \(\L\).
+\item If all members of \(b\) are from level \(i\), then \(b=j_{i+1}(B)\), where \(B\) is the trace of \(b\) on level \(i\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) If \(B\) is moved from \(D_{i+1}\) to \(D_{i+2}\), it becomes \(\{e_i(x):x\in B\}\), and \(j_{i+1}(e_i(x))=j_i(x)\). So moving \(B\) up one level does not change its members, and by induction neither does moving it up several levels.
+Two representatives of the same element become equal at a common higher level.
+
+(b) Since \(j_i(y)=j_{i+1}(e_i(y))\), this follows from (a).
+
+(c) Write \(b=j_{k+1}(B)\) with \(k\ge i\), and let \(e_{ik}:D_i\to D_k\) be the composition of the functions \(e\). By (a) the trace is \(\{x\in D_i:e_{ik}(x)\in B\}\).
+
+(d) Take representatives \(A,B\in D_{m+1}\) of the two elements at the same level. If they have the same members in \(\L\), then \(A=B\), by (a).
+
+(e) By (a) the two elements have the same members. Use (d).
+\end{proof}
+
+\noindent Let \(R_i=j_{i+1}(D_i)\). By Lemma~\ref{members}(a), the members of \(R_i\) are exactly the elements from level \(i\).
+
+\begin{lemma}\label{R}
+Every \(a\in\L\) is a subset of some \(R_i\). Each \(R_i\) is transitive. In \(\L\), \(R_{i+1}\) is the power set of \(R_i\).
+\end{lemma}
+\begin{proof}
+If \(a=j_{i+1}(A)\), then \(a\subseteq R_i\), by Lemma~\ref{members}(a). By (b), members of elements from level \(i\) are from level \(i\). So \(R_i\) is transitive.
+The elements from level \(i+1\) are exactly the subsets of \(R_i\), by (a) and (e).
+\end{proof}
+
+\section{The axioms of Mac other than Rank}\label{sec:axioms}
+\begin{proposition}\label{notrank}
+Extensionality, Empty Set, Pairing, Union, Power Set, Infinity, Foundation, Transitive Containment and bounded Separation hold in \(\L\).
+\end{proposition}
+\begin{proof}
+\emph{Extensionality} is Lemma~\ref{members}(d).
+
+\emph{Empty Set.} \(j_0(0)\) has no members, because \(\bits(0)=\varnothing\).
+
+\emph{Pairing.} Take a common level: \(a=j_m(x)\), \(b=j_m(y)\). The pair is \(j_{m+1}(\{x,y\})\).
+
+\emph{Union.} Let \(a=j_{m+2}(A)\). Its union is \(j_{m+1}(\bigcup A)\).
+
+\emph{Power Set.} Let \(a=j_{m+1}(A)\). By Lemma~\ref{members}(e) every subset of \(a\) in \(\L\) is \(j_{m+1}(B)\) with \(B\subseteq A\). So the power set of \(a\) is \(j_{m+2}(\{B\in D_{m+1}:B\subseteq A\})\).
+
+\emph{Infinity.} \(R_0\) contains the empty set. Let \(a=j_0(v)\) be a member of \(R_0\). The set \(\bits(v)\cup\{v\}\) is bounded, by Lemma~\ref{bits}(a). So it is \(\bits(w)\) for some \(w\), by Lemma~\ref{bits}(d). Then \(j_0(w)=a\cup\{a\}\) is in \(R_0\).
+
+\emph{Foundation.} Let \(b\) be nonempty. Take the least \(i\) such that \(b\) has a member from level \(i\). If \(i>0\), take any such member \(a\). The members of \(a\) are from level \(i-1\), so they are not in \(b\).
+If \(i=0\), take the least number \(v\) in the trace of \(b\) on level \(0\). The members of \(j_0(v)\) are \(j_0(u)\) with \(u\in\bits(v)\). So \(u<v\), and \(j_0(u)\notin b\).
+
+\emph{Transitive Containment.} Every \(a\) is a subset of some \(R_i\), and \(R_i\) is transitive.
+
+\emph{Bounded Separation.} We first show: for every bounded formula \(\varphi\) and every \(i\), the property \(\varphi(j_i(x_1),\dots,j_i(x_n))\) of \((x_1,\dots,x_n)\), with all \(x_k\in D_i\), is internal. This is by induction on \(\varphi\).
+Equality of \(j_i(x)\) and \(j_i(y)\) is \(x=y\). Membership \(j_i(x)\in_{\L}j_i(y)\) is \(x\in e_i(y)\). Implication is clear.
+For a quantifier ``for all \(z\in y\)'', the members of \(j_i(y)\) are the \(j_i(z)\) with \(z\in e_i(y)\), by Lemma~\ref{members}(b). So \(z\) runs over members of \(D_i\) only, and the quantifier is one over \(D_i\).
+
+Now let \(a\) and the parameters be given. Choose \(i\) so large that all the parameters are from level \(i\) and \(a=j_{i+1}(A)\). The set \(B\) of all \(x\in A\) such that \(\varphi\) holds for \(j_i(x)\) and the parameters is internal. So \(j_{i+1}(B)\) is the desired set.
+\end{proof}
+
+\section{Rank}\label{sec:rank}
+\begin{definition}\label{stage}
+A set \(H\) is a \emph{subhierarchy} if:
+\begin{enumerate}[label=(\arabic*)]
+\item \(\varnothing\in H\);
+\item of any two members of \(H\), one is a subset of the other;
+\item every nonempty \(A\subseteq H\) has a member that is a subset of all members of \(A\);
+\item if \(a,b\in H\), \(a\subsetneq b\), and \(b\subseteq s\) for every \(s\in H\) with \(a\subsetneq s\), then \(b=\Pow(a)\);
+\item if \(A\subseteq H\) and every member of \(A\) is a proper subset of another member of \(A\), then \(\bigcup A\in H\).
+\end{enumerate}
+A \emph{stage} is a member of a subhierarchy. The axiom \emph{Rank} says that every set is a subset of a stage.
+\end{definition}
+
+\noindent By Lemma~\ref{R} it is enough to show that each \(R_i\) is a stage. The stages below \(R_0\) are numbered by the members of \(\N\).
+
+\lead{The finite stages} For \(v\in\N\), let \(c(v)\) be the number with \(\bits(c(v))=\{u:\bits(u)\subseteq\bits(v)\}\). It exists by Lemma~\ref{bits}(d), because this set is bounded by Lemma~\ref{bits}(c).
+Let \(d_0=0\), \(d_{m+1}=c(d_m)\), and \(h_m=j_0(d_m)\) for all \(m\in\N\).
+
+\begin{lemma}\label{h}
+In \(\L\):
+\begin{enumerate}[label=(\alph*)]
+\item \(h_0=\varnothing\) and \(h_{m+1}=\Pow(h_m)\);
+\item each \(h_m\) is transitive, and \(h_m\subsetneq h_n\) for \(m<n\);
+\item \(\bigcup_{m\in\N}h_m=R_0\), and \(h_m\subsetneq R_i\) for all \(m\) and \(i\);
+\item \(R_i\subsetneq R_k\) for \(i<k\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Let \(z\subseteq h_m\) in \(\L\). All its members are from level \(0\), and its trace on level \(0\) is a subset of \(\bits(d_m)\), so it is bounded. By Lemma~\ref{bits}(d) it is \(\bits(w)\) for some \(w\). So \(z=j_0(w)\), with \(\bits(w)\subseteq\bits(d_m)\). That is, \(w\in\bits(d_{m+1})\). The converse is clear.
+
+(b) Induction gives that \(h_m\) is transitive. If \(a\) is transitive, then \(a\subseteq\Pow(a)\). They are different, because \(a\in\Pow(a)\), but \(a\notin a\) by Foundation. So \(h_m\subsetneq h_{m+1}\), and induction gives the rest.
+
+(c) By induction on \(u\), every number \(w\le u\) is in \(\bits(d_{u+1})\). Indeed, the members of \(\bits(w)\) are smaller than \(w\), so by the hypothesis they are in \(\bits(d_u)\). So every element from level \(0\) is in some \(h_m\).
+Each member of \(h_m\) is from level \(0\), so \(h_m\subseteq R_0\subseteq R_i\). By (b) the inclusion is proper.
+
+(d) \(R_{i+1}=\Pow(R_i)\) and \(R_i\) is transitive. Argue as in (b).
+\end{proof}
+
+\begin{proposition}\label{rank}
+Every \(R_i\) is a stage in \(\L\). So Rank holds in \(\L\).
+\end{proposition}
+\begin{proof}
+Let
+\[H=\{h_m:m\in\N\}\cup\{R_0,\dots,R_i\}.\]
+
+\emph{\(H\) is a set of \(\L\).} All its members are from level \(i+1\). The function \(m\mapsto d_m\) is internal, and so is its composition with the function from \(D_0\) to \(D_{i+1}\).
+So the set of all \(x\in D_{i+1}\) with \(j_{i+1}(x)=h_m\) for some \(m\) is internal. We add the \(i+1\) elements of \(D_{i+1}\) that represent \(R_0,\dots,R_i\). This is possible because \(i\) is standard. The result is a member of \(D_{i+2}\) and represents \(H\).
+
+\emph{The five conditions.} (1) and (2) follow from Lemma~\ref{h}.
+
+(3) Let \(A\subseteq H\) be nonempty. The set of all \(m\in\N\) with \(h_m\in A\) is internal, by Lemma~\ref{members}(c). If it is nonempty, take its least member \(m\). Then \(h_m\) is the desired member of \(A\). Otherwise \(A\) contains only sets \(R_k\), and we take the least \(k\).
+
+(4) The next member of \(H\) after \(h_m\) is \(h_{m+1}=\Pow(h_m)\). The next after \(R_k\), for \(k<i\), is \(R_{k+1}=\Pow(R_k)\).
+
+(5) Let \(A\subseteq H\) have no greatest member. Then \(A\) contains no \(R_k\), because there would be a greatest \(k\le i\) with \(R_k\in A\). So all its members are sets \(h_m\). If \(A\) is empty, its union is \(\varnothing=h_0\).
+Otherwise the set of all \(m\) with \(h_m\in A\) is not bounded. For if it were, it would have a greatest member. So \(\bigcup A=\bigcup_mh_m=R_0\).
+
+So \(H\) is a subhierarchy, and \(R_i\in H\).
+\end{proof}
+
+\begin{theorem}\label{all}
+All axioms of \(\Mac\) hold in \(\L\).
+\end{theorem}
+\begin{proof}
+Propositions~\ref{notrank} and~\ref{rank}.
+\end{proof}
+
+\noindent This proves Theorem~\ref{main}.\hfill\(\square\)
+
+\section{Both directions}
+The first paper proves that the consistency of \(\Mac\) implies the consistency of \(\NF\). It starts from an arbitrary model of \(\Mac\) and does not use the construction above. So we have:
+
+\begin{theorem}\label{both}
+\(\Mac\) is consistent if and only if \(\NF\) is consistent.
+\end{theorem}
+
+\section{What Lean has checked}\label{sec:lean}
+The file \lean{NFToMac.lean} contains the five steps and the conclusion. The file \lean{MacAndNF.lean} contains the last theorem. No theorem has an extra hypothesis.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}\toprule
+Here & Theorem in Lean & Statement\\\midrule
+Step 1 & \lean{NFToMac.nf\_to\_six} & the six axioms hold in every model of \(\NF\)\\
+Theorem \ref{infinite} & \lean{NFToMac.universe\_infinite} & \(V\) is not finite\\
+Theorem \ref{numbers} & \lean{NFToMac.numbers} & \(0\), successor and induction\\
+Lemma \ref{R} & \lean{NFToMac.levels} & the sets \(R_i\) in the joined structure\\
+Theorem \ref{all} & \lean{NFToMac.levels\_to\_mac} & all axioms of \(\Mac\) hold in \(\L\)\\
+Steps 1--5 & \lean{NFToMac.model} & every model of \(\NF\) gives a model of \(\Mac\)\\
+Theorem \ref{main} & \lean{NFToMac.consistency} & \(\Con(\NF)\Rightarrow\Con(\Mac)\)\\
+Theorem \ref{both} & \lean{MacAndNF.equiconsistent} & \(\Con(\Mac)\Leftrightarrow\Con(\NF)\)\\\bottomrule
+\end{tabular}\end{center}
+
+\noindent The other statements are found here. All files are in \lean{ExactMac/Typed}.
+
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{.54\textwidth}>{\raggedright\arraybackslash}p{.2\textwidth}@{}}\toprule
+Here & Name in Lean & File\\\midrule\endhead
+Section \ref{sec:inside}, pairs & \lean{ord}, \lean{ord\_inj}, \lean{cut} & \lean{Base.lean}\\
+Section \ref{sec:inside}, internal & \lean{Dp} (properties), \lean{Df} (functions), \lean{Pow} & \lean{World.lean}\\
+Lemma \ref{rules} & \lean{Dp.and}, \lean{Dp.not}, \lean{Dp.ex}, \lean{Dp.mem}, \lean{Dp.comp}, \lean{Df.comp}, \lean{Df.pair}, \lean{Df.lam} & \lean{World.lean}\\
+Lemma \ref{sizes} & \lean{Finite.sub}, \lean{Finite.map}, \lean{Finite.un}, \lean{Finite.pw}, \lean{Finite.no\_emb}, \lean{Finite.not\_lt}, \lean{Finite.compare}, \lean{cantor}, \lean{Lt.pw}, \lean{Eqv.pw} & \lean{Sets.lean}\\
+Lemma \ref{nogrowth} & \lean{no\_growth} & \lean{Infinity.lean}\\
+Lemma \ref{good} & \lean{good\_unique}, \lean{parity\_inv}, \lean{good\_exists} & \lean{Infinity.lean}\\
+Theorem \ref{infinite} & \lean{ambiguity}, \lean{down}, \lean{univ\_infinite} & \lean{Infinity.lean}\\
+Theorem \ref{numbers} & \lean{N}, \lean{S}, \lean{S\_ne}, \lean{S\_inj}, \lean{ind} & \lean{Infinity.lean}\\
+Section \ref{sec:numbers}, rest & \lean{iterate}, \lean{LE}, \lean{LE.total}, \lean{least}, \lean{greatest} & \lean{Binary.lean}\\
+Lemma \ref{bits} & \lean{inc}, \lean{bits}, \lean{bits\_lt}, \lean{bits\_inj}, \lean{bits\_mono}, \lean{bits\_onto} & \lean{Binary.lean}\\
+Section \ref{sec:levels} & \lean{D}, \lean{e}, \lean{e\_inj}, \lean{L}, \lean{j}, \lean{Me} & \lean{Limit.lean}\\
+Lemma \ref{members} & \lean{me\_set}, \lean{me\_same}, \lean{trace}, \lean{ext}, \lean{collect} & \lean{Limit.lean}\\
+Lemma \ref{R} & \lean{in\_R}, \lean{R\_trans}, \lean{R\_power} & \lean{Limit.lean}, \lean{Rank.lean}\\
+Proposition \ref{notrank} & \lean{emp}, \lean{pairs}, \lean{unions}, \lean{powers}, \lean{infinity}, \lean{foundation}, \lean{bounded}, \lean{separation} & \lean{Limit.lean}\\
+Definition \ref{stage} & \lean{Subhierarchy}, \lean{Stage}, \lean{RankAxiom} & \lean{MacLane.lean} (top folder)\\
+Lemma \ref{h} & \lean{h\_empty}, \lean{h\_power}, \lean{h\_trans}, \lean{h\_lt}, \lean{h\_union}, \lean{hR}, \lean{R\_lt} & \lean{Rank.lean}\\
+Proposition \ref{rank} & \lean{segment}, \lean{stage} & \lean{Rank.lean}\\
+Theorem \ref{all} & \lean{properties} & \lean{Rank.lean}\\
+\bottomrule
+\end{longtable}}
+
+\lead{Axioms} The proof uses only the three usual axioms of Lean (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}). It contains no \lean{sorry}. It was checked by Lean's own kernel and by a second, independent checker. The use of choice in Lean is outside the model \(\M\). Inside \(\M\) no choice is assumed.
+
+\lead{What is not claimed} The theorems checked in Lean are the implication \(\Con(\NF)\Rightarrow\Con(\Mac)\) and, with the first paper, the equivalence. Lean has not checked that they are provable in \(\mathsf{PA}\). These proofs use models and the completeness theorem.
+\end{document}

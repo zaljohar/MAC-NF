@@ -1,0 +1,13 @@
+name = "boffa_f"
+version = "0.1.0"
+defaultTargets = ["MacAndNF"]
+moreLeanArgs = ["-Dbackward.isDefEq.respectTransparency=false", "-DmaxHeartbeats=3000000", "-DmaxRecDepth=8000"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MacAndNF"
+roots = ["BoffaF.CompilerBase", "BoffaF.Definitions", "BoffaF.FullNF", "BoffaF.Limit", "BoffaF.OriginalNF", "BoffaF.Separation", "BoffaF.Stratified", "Clauses", "Completeness", "Consistency", "DirectCompiler", "DirectComprehension", "DirectStratification", "DirectTags", "DirectTuples", "DirectUnorderedCore", "ExactMac.GraphLanguage", "ExactMac.GraphLimit", "ExactMac.GraphPositions", "ExactMac.GraphRead", "ExactMac.Internal.Comparison", "ExactMac.Internal.Extend", "ExactMac.Internal.Frames", "ExactMac.Internal.Graph", "ExactMac.Internal.Lift", "ExactMac.Internal.Lower", "ExactMac.Internal.Numbers", "ExactMac.Internal.Record", "ExactMac.Internal.Support", "ExactMac.Internal.Tactic", "ExactMac.Internal.Tail", "ExactMac.Internal.Tower", "ExactMac.Internal.Upper", "ExactMac.Internal.World", "ExactMac.Solution", "ExactMac.Theory", "ExactMac.Typed.Base", "ExactMac.Typed.Binary", "ExactMac.Typed.Infinity", "ExactMac.Typed.Limit", "ExactMac.Typed.Rank", "ExactMac.Typed.Sets", "ExactMac.Typed.Tactic", "ExactMac.Typed.World", "FiveAxiomDirectBasisNE", "Ground", "MacAndNF", "MacLane", "MacToNF", "NFToMac", "Realization", "StrictHomogeneity", "StrictHomogeneity.BoffaFinite", "StrictHomogeneity.BoffaPermutations", "StrictHomogeneity.BoffaSeed", "StrictHomogeneity.BoundedBoffa", "StrictHomogeneity.CardinalTransport", "StrictHomogeneity.CoherentTagged", "StrictHomogeneity.DefinableBijections", "StrictHomogeneity.DefinableMaps", "StrictHomogeneity.Endpoints", "StrictHomogeneity.Equivalence", "StrictHomogeneity.ExactBoffa", "StrictHomogeneity.ExactCTIPH", "StrictHomogeneity.ExactZF", "StrictHomogeneity.FirstOrder", "StrictHomogeneity.Main", "StrictHomogeneity.PureReplacement", "StrictHomogeneity.Recoding", "StrictHomogeneity.ScottBridge", "StrictHomogeneity.SeparationBridge", "StrictHomogeneity.SingleFEndpoint", "StrictHomogeneity.Syntax", "StrictHomogeneity.TaggedPredication", "StrictHomogeneity.Theory", "StrictHomogeneity.Tower", "StrictHomogeneity.TowerConsistency", "StrictHomogeneity.TypedAmbiguity", "StrictHomogeneity.Typing", "StrictHomogeneity.WeakBoffa", "StrictHomogeneity.ZFSource", "Tableau", "TermModel", "TransferTests", "ZFF.Cutoffs", "ZFF.Game", "ZFF.Incidence", "ZFF.Palette", "ZFF.Pigeonhole", "ZFF.Theory", "ZFF.Types"]
