@@ -9,9 +9,9 @@ The obstruction is **incomplete**. This package contains source drafts only. No 
 Let B be `StrictHomogeneity.MacLane.boffa`, Mac Lane set theory without Choice, with Rank, a membership automorphism and the Scott-cardinal shift. Let NF be `StrictHomogeneity.WeakBoffa.NFTheory`. The requested result is
 
 $$
-\operatorname{Con}(B) \quad\Longrightarrow\quad
+\mathrm{Con}(B) \quad\Longrightarrow\quad
 \mathrm{PA}\nvdash
-\bigl(\operatorname{Con}(\mathrm{NF})\to\operatorname{Con}(B)\bigr).
+\bigl(\mathrm{Con}(\mathrm{NF})\to\mathrm{Con}(B)\bigr).
 $$
 
 On the left, consistency means the absence of an external tableau refutation. Inside the parentheses both consistency assertions must be arithmetic sentences for specified proof predicates. This distinction is essential. In particular, the external theorem in [Consistency.lean](Consistency.lean) does not supply a proof of the internal sentence in B.
